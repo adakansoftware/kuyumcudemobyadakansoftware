@@ -41,9 +41,22 @@ export function SiteHeader() {
   const favoritesRef = useDialog<HTMLElement>(favoritesOpen, () => setFavoritesOpen(false))
   const menuRef = useRef<HTMLDivElement>(null)
 
-  useEffect(() => {
+  function openSearch() {
     setRecent(readStringList(recentKey).slice(0, 4))
-  }, [])
+    setSearchOpen(true)
+    setActiveMenu(null)
+  }
+
+  useEffect(() => {
+    if (!activeMenu) return
+    const dismissOutside = (event: PointerEvent) => {
+      if (event.target instanceof Element && !event.target.closest('.nav-menu-trigger, .mega-menu')) {
+        setActiveMenu(null)
+      }
+    }
+    document.addEventListener('pointerdown', dismissOutside)
+    return () => document.removeEventListener('pointerdown', dismissOutside)
+  }, [activeMenu])
 
   useEffect(() => {
     // A hidden mobile drawer must never leave the desktop page inert.
@@ -102,6 +115,11 @@ export function SiteHeader() {
   return <>
     <div className="announcement">İstanbul’da el işçiliğiyle, size özel <span>—</span> <Link href="/butigimiz">Butiğimizi keşfedin <ArrowRight size={12} /></Link></div>
     <header className="site-header"
+      onMouseOver={(event) => {
+        if (event.target instanceof Element && event.target.closest('.wordmark, .desktop-nav-right, .header-actions, .desktop-nav > a')) {
+          setActiveMenu(null)
+        }
+      }}
       onMouseLeave={() => { if (!menuRef.current?.contains(document.activeElement)) setActiveMenu(null) }}
       onBlur={(event) => {
         if (!event.currentTarget.contains(event.relatedTarget)) setActiveMenu(null)
@@ -118,7 +136,7 @@ export function SiteHeader() {
       </nav>
       <Link href="/" className="wordmark" aria-label="Nârin ana sayfa"><span>NÂRİN</span><small>İSTANBUL · FINE JEWELLERY</small></Link>
       <nav className="desktop-nav desktop-nav-right" aria-label="İkincil navigasyon"><Link href="/hakkimizda">Hakkımızda</Link><Link href="/gunluk">Günlük</Link><Link href="/iletisim">İletişim</Link></nav>
-      <div className="header-actions"><button className="icon-button" aria-label="Arama" onClick={() => { setSearchOpen(true); setActiveMenu(null) }}><Search /></button><button className="icon-button favorite-head" type="button" aria-label={`Favoriler, ${favoritesCount} ürün`} aria-expanded={favoritesOpen} onClick={() => setFavoritesOpen(true)}><Heart />{favoritesCount > 0 && <span className="favorite-count">{favoritesCount}</span>}</button></div>
+      <div className="header-actions"><button className="icon-button" aria-label="Arama" onClick={openSearch}><Search /></button><button className="icon-button favorite-head" type="button" aria-label={`Favoriler, ${favoritesCount} ürün`} aria-expanded={favoritesOpen} onClick={() => setFavoritesOpen(true)}><Heart />{favoritesCount > 0 && <span className="favorite-count">{favoritesCount}</span>}</button></div>
       {activeMenu && <div className="mega-menu" ref={menuRef} onMouseEnter={() => setActiveMenu(activeMenu)}><div className="mega-categories">{categories.map((item) => <Link href={item.href} key={item.label} onClick={closeOverlays}>{item.label}<ArrowRight size={13} /></Link>)}</div><div className="mega-feature"><img src={navGroups.find((item) => item.label === activeMenu)?.image} alt="Nârin koleksiyonundan seçki" /><div><span className="eyebrow">{activeMenu.toLocaleUpperCase('tr')} KOLEKSİYONU</span><Link onClick={closeOverlays} href={navGroups.find((item) => item.label === activeMenu)?.href || '/koleksiyonlar'}>{navGroups.find((item) => item.label === activeMenu)?.note}<ArrowRight size={14} /></Link></div></div><div className="mega-note">İncelikle tasarlandı.<br />Ömür boyu sizinle.</div></div>}
     </header>
     {menuOpen && <div className="mobile-drawer" role="dialog" aria-modal="true" aria-label="Mobil menü" ref={mobileRef} tabIndex={-1}><div className="drawer-head"><Link className="wordmark" href="/" onClick={closeOverlays}>NÂRİN<small>İSTANBUL · FINE JEWELLERY</small></Link><button className="icon-button" aria-label="Menüyü kapat" onClick={() => setMenuOpen(false)}><X /></button></div><nav>{[['Koleksiyonlar','/koleksiyonlar'],['Altın','/koleksiyonlar/altin'],['Pırlanta','/koleksiyonlar/pirlanta'],['Alyans','/koleksiyonlar/alyans'],['Günlük','/gunluk'],['Hakkımızda','/hakkimizda'],['İletişim','/iletisim']].map(([label, href]) => <Link key={label} href={href} onClick={() => setMenuOpen(false)}>{label}<ArrowRight size={16} /></Link>)}</nav><p>İstanbul’da özenle tasarlandı.</p></div>}

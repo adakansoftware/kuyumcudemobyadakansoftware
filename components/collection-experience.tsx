@@ -1,6 +1,7 @@
 'use client'
 
-import { useMemo, useState } from 'react'
+import { useLayoutEffect, useMemo, useState } from 'react'
+import { filterOptions, initialListing, pageSize, readListing, type Listing } from '@/lib/listing'
 import { useFavorites } from '@/lib/use-favorites'
 import { useDialog } from '@/lib/use-dialog'
 import Link from 'next/link'
@@ -10,16 +11,6 @@ import { SiteHeader } from '@/components/site-header'
 import type { Product } from '@/lib/catalog'
 
 const categories = ['Yüzük', 'Kolye', 'Küpe', 'Bilezik', 'Alyans']
-const filterOptions: Record<string, string[]> = {
-  'Ürün kategorisi': ['Yüzük', 'Kolye', 'Küpe', 'Bileklik', 'Bilezik', 'Alyans'],
-  'Altın ayarı': ['14 Ayar', '18 Ayar', '22 Ayar'],
-  'Altın rengi': ['Sarı Altın', 'Beyaz Altın', 'Rose Altın'],
-  'Taş türü': ['Doğal pırlanta', 'Tatlı su incisi', 'Sedef', 'Taşsız'],
-  Karat: ['0,01–0,25 ct', '0,26–0,50 ct', '0,51 ct ve üzeri'],
-  'Fiyat aralığı': ['0–25.000 ₺', '25.001–50.000 ₺', '50.001 ₺ ve üzeri'],
-  Koleksiyon: ['Işık', 'Sonsuz', 'İnci', 'İstanbul', 'Bir Ömür', 'İz'],
-}
-type FilterMap = Record<string, string[]>
 
 function getFilterValue(product: Product, group: string) {
   if (group === 'Ürün kategorisi') return product.categoryLabel
@@ -48,16 +39,58 @@ function ProductGrid({ items, onQuickView, onReset }: {
   return <div className="catalog-grid">{items.map((product, index) => <article className="catalog-product" key={product.id} style={{ ['--product-index' as string]: index }}><Link href={`/urun/${product.slug}`} className="catalog-product-image"><img src={product.image} alt={`${product.name} — ${product.material}`} loading="lazy" /><span className="catalog-image-index">{product.reference}</span></Link><button className={`product-heart ${favorites.includes(product.id) ? 'is-favorite' : ''}`} aria-label={favorites.includes(product.id) ? `${product.name} favorilerden çıkar` : `${product.name} favorilere ekle`} aria-pressed={favorites.includes(product.id)} onClick={() => toggleFavorite(product.id)}><Heart /></button><button className="catalog-quick-view" aria-label={`Hızlı incele: ${product.name}`} onClick={() => onQuickView(product)}>Hızlı incele <ArrowRight size={14} /></button><Link className="catalog-product-meta" href={`/urun/${product.slug}`}><span className="catalog-product-category">{product.categoryLabel} · {product.collection}</span><span className="catalog-product-name">{product.name}</span><span className="catalog-product-detail">{product.purity} · {product.color}{product.stone !== 'Taşsız' ? ` · ${product.stone}` : ''}</span></Link></article>)}</div>
 }
 
+// Keep each Back/Forward entry independent and retain the router's own history fields.
+function rememberListing(listing: Listing, scrollY?: number) {
+  try {
+    const narinListing = { ...listing, path: location.pathname, scrollY }
+    history.replaceState({ ...history.state, narinListing }, '')
+  } catch {
+    // Restricted browser history must not prevent filtering.
+  }
+}
+
 export function CollectionExperience({ slug }: { slug?: string }) {
-  const [filters, setFilters] = useState<FilterMap>({})
-  const [sort, setSort] = useState('Öne çıkanlar')
+  const [listing, setListing] = useState(initialListing)
+  const { filters, sort, visibleCount } = listing
+
+  useLayoutEffect(() => {
+    const saved = readListing(history.state?.narinListing, location.pathname, products.length)
+    if (!saved) return
+    setListing(saved.listing)
+    if (saved.scrollY === undefined) return
+    const frame = requestAnimationFrame(() => window.scrollTo({ top: saved.scrollY, behavior: 'instant' }))
+    return () => cancelAnimationFrame(frame)
+  }, [slug])
+
+  useLayoutEffect(() => {
+    const savePosition = () => rememberListing(listing, window.scrollY)
+    const leaving = (event: MouseEvent) => {
+      if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
+      const link = event.target instanceof Element && event.target.closest('a[href]')
+      if (link instanceof HTMLAnchorElement && link.origin === location.origin && link.pathname !== location.pathname) {
+        savePosition()
+      }
+    }
+    document.addEventListener('click', leaving, true)
+    window.addEventListener('pagehide', savePosition)
+    return () => {
+      document.removeEventListener('click', leaving, true)
+      window.removeEventListener('pagehide', savePosition)
+    }
+  }, [listing])
+
+  function updateListing(change: Partial<Listing>) {
+    const next = { ...listing, ...change }
+    setListing(next)
+    rememberListing(next)
+  }
+
   const [filterOpen, setFilterOpen] = useState(false)
   const [quickView, setQuickView] = useState<Product | null>(null)
   const { favorites, toggleFavorite } = useFavorites()
   const quickFavorite = Boolean(quickView && favorites.includes(quickView.id))
   const filterRef = useDialog<HTMLElement>(filterOpen, () => setFilterOpen(false))
   const quickRef = useDialog<HTMLElement>(Boolean(quickView), () => setQuickView(null))
-  const [visibleCount, setVisibleCount] = useState(12)
   const normalizedSlug = slug === 'pirlanta' ? 'yuzuk' : slug === 'altin' ? 'bilezik' : slug
   const title = slug === 'pirlanta' ? 'Pırlanta' : slug === 'altin' ? 'Altın' : slug ? categoryLabels[normalizedSlug || ''] || (normalizedSlug === 'yuzuk' ? 'Yüzük' : 'Koleksiyon') : 'Tüm koleksiyonlar'
   const categoryKey = slug === 'altin' ? undefined : normalizedSlug === 'kupe' ? 'kupe' : normalizedSlug
@@ -74,16 +107,17 @@ export function CollectionExperience({ slug }: { slug?: string }) {
     return result
   }, [slug, categoryKey, filters, sort])
   const activeCount = Object.values(filters).reduce((total, values) => total + values.length, 0)
-  const toggleFilter = (group: string, value: string) => setFilters((current) => ({ ...current, [group]: current[group]?.includes(value) ? current[group].filter((item) => item !== value) : [...(current[group] || []), value] }))
-  const removeFilter = (group: string, value: string) => toggleFilter(group, value)
+  const toggleFilter = (group: string, value: string) => {
+    const values = filters[group] ?? []
+    const next = values.includes(value) ? values.filter((item) => item !== value) : [...values, value]
+    updateListing({ filters: { ...filters, [group]: next } })
+  }
   const resetListing = () => {
-    setFilters({})
-    setSort('Öne çıkanlar')
-    setVisibleCount(12)
+    if (!slug) updateListing(initialListing)
   }
 
-  return <><SiteHeader /><main className="catalog-page"><div className="catalog-breadcrumb"><Link href="/">Ana Sayfa</Link><span>/</span><Link href="/koleksiyonlar">Koleksiyonlar</Link>{slug && <><span>/</span><span>{title}</span></>}</div><section className="catalog-hero"><div className="catalog-hero-copy"><span className="eyebrow">NÂRİN KOLEKSİYONLARI</span><h1>{title === 'Tüm koleksiyonlar' ? <>Her anın <em>bir ışıltısı.</em></> : <>{title}<em> koleksiyonu.</em></>}</h1><p>İncelikle tasarlandı, size ait bir hikâyeye eşlik etsin diye.</p><Link className="text-link" href="#catalog-list">Seçkiyi keşfet <ArrowDown size={14} /></Link></div><div className="catalog-hero-image"><img src={slug === 'alyans' ? '/jewelry-wedding.png' : slug === 'kolye' ? '/jewelry-hero.png' : '/jewelry-collection.png'} alt={`${title} koleksiyonu`} /><span>NÂRİN · İSTANBUL</span></div></section><nav className="catalog-category-nav" aria-label="Koleksiyon kategorileri"><Link className={!slug ? 'is-current' : ''} href="/koleksiyonlar" onNavigate={resetListing}>Tümü</Link>{categories.map((name) => { const key = name === 'Yüzük' ? 'yuzuk' : name === 'Küpe' ? 'kupe' : name.toLocaleLowerCase('tr'); return <Link className={slug === key ? 'is-current' : ''} href={`/koleksiyonlar/${key}`} key={name}>{name}</Link> })}</nav><section className="catalog-list" id="catalog-list"><div className="catalog-toolbar"><span className="catalog-count">{filtered.length} parça</span><div className="catalog-toolbar-actions"><button className="filter-trigger" aria-expanded={filterOpen} onClick={() => setFilterOpen(true)}><SlidersHorizontal size={15} /> Filtrele {activeCount > 0 && <span>{activeCount}</span>}</button><label className="sort-select">Sırala <select aria-label="Ürünleri sırala" value={sort} onChange={(event) => setSort(event.target.value)}><option>Öne çıkanlar</option><option>Yeniler</option><option>Ada göre</option></select><ChevronDown size={14} /></label></div></div>{activeCount > 0 && <div className="active-filters">{Object.entries(filters).flatMap(([group, values]) => values.map((value) => <button key={`${group}-${value}`} onClick={() => removeFilter(group, value)}>{value}<X size={12} /></button>))}<button className="clear-filters" onClick={() => setFilters({})}>Tümünü temizle</button></div>}<ProductGrid items={filtered.slice(0, visibleCount)} onQuickView={setQuickView} onReset={resetListing} />{filtered.length > visibleCount && <button className="load-more" onClick={() => setVisibleCount((count) => count + 12)}>Daha fazla göster <ArrowDown size={14} /></button>}</section></main><SiteFooter />
-  {filterOpen && <div className="filter-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) setFilterOpen(false) }}><section className="filter-drawer" role="dialog" ref={filterRef} tabIndex={-1} aria-modal="true" aria-labelledby="filter-title"><div className="filter-drawer-head"><span className="eyebrow">NÂRİN SEÇKİSİ</span><button className="icon-button" aria-label="Filtreleri kapat" onClick={() => setFilterOpen(false)}><X /></button></div><h2 id="filter-title">Filtreler</h2><div className="filter-groups">{Object.entries(filterOptions).map(([group, values]) => <details className="filter-group" key={group} open><summary>{group}<ChevronDown size={14} /></summary><div className="filter-options">{values.map((value) => <label key={value}><input type="checkbox" checked={filters[group]?.includes(value) || false} onChange={() => toggleFilter(group, value)} /><span className="custom-check" />{value}<small>{products.filter((product) => getFilterValue(product, group) === value).length}</small></label>)}</div></details>)}</div><p className="filter-note">Fiyat aralıkları örnek katalog sınıflandırmasıdır; net bilgi için butiğimize danışın.</p><div className="filter-drawer-actions"><button className="text-link" onClick={() => setFilters({})}>Temizle</button><button className="button button-dark" onClick={() => setFilterOpen(false)}>Sonuçları gör <span>{filtered.length}</span></button></div></section></div>}
+  return <><SiteHeader /><main className="catalog-page"><div className="catalog-breadcrumb"><Link href="/">Ana Sayfa</Link><span>/</span><Link href="/koleksiyonlar">Koleksiyonlar</Link>{slug && <><span>/</span><span>{title}</span></>}</div><section className="catalog-hero"><div className="catalog-hero-copy"><span className="eyebrow">NÂRİN KOLEKSİYONLARI</span><h1>{title === 'Tüm koleksiyonlar' ? <>Her anın <em>bir ışıltısı.</em></> : <>{title}<em> koleksiyonu.</em></>}</h1><p>İncelikle tasarlandı, size ait bir hikâyeye eşlik etsin diye.</p><Link className="text-link" href="#catalog-list">Seçkiyi keşfet <ArrowDown size={14} /></Link></div><div className="catalog-hero-image"><img src={slug === 'alyans' ? '/jewelry-wedding.png' : slug === 'kolye' ? '/jewelry-hero.png' : '/jewelry-collection.png'} alt={`${title} koleksiyonu`} /><span>NÂRİN · İSTANBUL</span></div></section><nav className="catalog-category-nav" aria-label="Koleksiyon kategorileri"><Link className={!slug ? 'is-current' : ''} href="/koleksiyonlar" onNavigate={resetListing}>Tümü</Link>{categories.map((name) => { const key = name === 'Yüzük' ? 'yuzuk' : name === 'Küpe' ? 'kupe' : name.toLocaleLowerCase('tr'); return <Link className={slug === key ? 'is-current' : ''} href={`/koleksiyonlar/${key}`} key={name}>{name}</Link> })}</nav><section className="catalog-list" id="catalog-list"><div className="catalog-toolbar"><span className="catalog-count">{filtered.length} parça</span><div className="catalog-toolbar-actions"><button className="filter-trigger" aria-expanded={filterOpen} onClick={() => setFilterOpen(true)}><SlidersHorizontal size={15} /> Filtrele {activeCount > 0 && <span>{activeCount}</span>}</button><label className="sort-select">Sırala <select aria-label="Ürünleri sırala" value={sort} onChange={(event) => updateListing({ sort: event.target.value })}><option>Öne çıkanlar</option><option>Yeniler</option><option>Ada göre</option></select><ChevronDown size={14} /></label></div></div>{activeCount > 0 && <div className="active-filters">{Object.entries(filters).flatMap(([group, values]) => values.map((value) => <button key={`${group}-${value}`} onClick={() => toggleFilter(group, value)}>{value}<X size={12} /></button>))}<button className="clear-filters" onClick={() => updateListing({ filters: {} })}>Tümünü temizle</button></div>}<ProductGrid items={filtered.slice(0, visibleCount)} onQuickView={setQuickView} onReset={resetListing} />{filtered.length > visibleCount && <button className="load-more" onClick={() => updateListing({ visibleCount: visibleCount + pageSize })}>Daha fazla göster <ArrowDown size={14} /></button>}</section></main><SiteFooter />
+  {filterOpen && <div className="filter-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) setFilterOpen(false) }}><section className="filter-drawer" role="dialog" ref={filterRef} tabIndex={-1} aria-modal="true" aria-labelledby="filter-title"><div className="filter-drawer-head"><span className="eyebrow">NÂRİN SEÇKİSİ</span><button className="icon-button" aria-label="Filtreleri kapat" onClick={() => setFilterOpen(false)}><X /></button></div><h2 id="filter-title">Filtreler</h2><div className="filter-groups">{Object.entries(filterOptions).map(([group, values]) => <details className="filter-group" key={group} open><summary>{group}<ChevronDown size={14} /></summary><div className="filter-options">{values.map((value) => <label key={value}><input type="checkbox" checked={filters[group]?.includes(value) || false} onChange={() => toggleFilter(group, value)} /><span className="custom-check" />{value}<small>{products.filter((product) => getFilterValue(product, group) === value).length}</small></label>)}</div></details>)}</div><p className="filter-note">Fiyat aralıkları örnek katalog sınıflandırmasıdır; net bilgi için butiğimize danışın.</p><div className="filter-drawer-actions"><button className="text-link" onClick={() => updateListing({ filters: {} })}>Temizle</button><button className="button button-dark" onClick={() => setFilterOpen(false)}>Sonuçları gör <span>{filtered.length}</span></button></div></section></div>}
   {quickView && <div className="quick-view-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) setQuickView(null) }}><section className="quick-view" role="dialog" ref={quickRef} tabIndex={-1} aria-modal="true" aria-labelledby="quick-view-title"><button className="icon-button quick-view-close" aria-label="Hızlı görünümü kapat" onClick={() => setQuickView(null)}><X /></button><div className="quick-view-image"><img src={quickView.image} alt={quickView.name} /></div><div className="quick-view-copy"><span className="eyebrow">{quickView.reference}</span><h2 id="quick-view-title">{quickView.name}</h2><p className="quick-view-material">{quickView.material} · {quickView.purity} · {quickView.color}</p><p>{quickView.description}</p><dl><div><dt>Taş</dt><dd>{quickView.stone} · {quickView.carat}</dd></div><div><dt>Ağırlık</dt><dd>{quickView.weight}</dd></div></dl><button className={`quick-view-favorite ${quickFavorite ? 'is-favorite' : ''}`} type="button" aria-pressed={quickFavorite} onClick={() => toggleFavorite(quickView.id)}><Heart size={16} />{quickFavorite ? 'Favorilerinizde' : 'Favorilere ekle'}</button><Link className="button button-dark" href={`/urun/${quickView.slug}`} onClick={() => setQuickView(null)}>Ürün detayını incele <ArrowRight size={15} /></Link><a className="text-link" href={`https://wa.me/902120000000?text=${encodeURIComponent(`${quickView.name} (${quickView.reference}) hakkında bilgi almak istiyorum.`)}`}>WhatsApp’tan danışın <ArrowRight size={14} /></a></div></section></div>}
   </>
 }
