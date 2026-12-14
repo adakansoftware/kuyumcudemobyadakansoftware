@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useState } from 'react'
+import { useFavorites } from '@/lib/use-favorites'
 import Link from 'next/link'
 import { ArrowDown, ArrowRight, Heart, MapPin, Clock3, MessageCircle } from 'lucide-react'
 import { SiteHeader } from '@/components/site-header'
@@ -22,16 +22,7 @@ const products = [
 ]
 
 export default function Home() {
-  const [favorites, setFavorites] = useState<string[]>([])
-
-  useEffect(() => { try { setFavorites(JSON.parse(localStorage.getItem('narin-favorites') || '[]') as string[]) } catch { setFavorites([]) } }, [])
-
-  const toggleFavorite = (id: string) => {
-    const next = favorites.includes(id) ? favorites.filter((item) => item !== id) : [...favorites, id]
-    setFavorites(next)
-    try { localStorage.setItem('narin-favorites', JSON.stringify(next)) } catch { /* local persistence is optional */ }
-    window.dispatchEvent(new Event('narin-favorites-change'))
-  }
+  const { favorites, toggleFavorite } = useFavorites()
 
   return (
     <div className="home-page">
@@ -50,11 +41,11 @@ export default function Home() {
         <div className="collection-grid">{collections.map((item, index) => <a className={`collection-item ${item.className}`} key={item.name} href={`/koleksiyonlar/${item.name === 'Alyans' ? 'alyans' : item.name === 'Altın Bilezik' ? 'bilezik' : item.name === 'Pırlanta' ? 'pirlanta' : item.name === 'Yüzük' ? 'yuzuk' : item.name === 'Küpe' ? 'kupe' : 'kolye'}`}><div className="collection-photo"><img src={item.image} alt={`${item.name} koleksiyonu`} loading="lazy" /><span className="collection-index">0{index + 1}</span><span className="collection-arrow"><ArrowRight size={17} /></span></div><div className="collection-caption"><h3>{item.name}</h3><span>{item.note}</span></div></a>)}</div>
       </section>
 
-      <section className="featured section-pad" id="featured"><div className="section-heading"><div><span className="eyebrow">USTALIKLA SEÇİLDİ</span><h2>Zarafetin seçkin <em>parçaları.</em></h2></div><Link className="text-link" href="/koleksiyonlar">Tüm parçaları görün <ArrowRight size={15} /></Link></div><div className="product-grid">{products.map((product) => <article className="product" key={product.id}><div className="product-photo"><img src={product.image} alt={product.name} loading="lazy" /><button className={`product-heart ${favorites.includes(product.id) ? 'is-favorite' : ''}`} aria-label={favorites.includes(product.id) ? `${product.name} favorilerden çıkar` : `${product.name} favorilere ekle`} aria-pressed={favorites.includes(product.id)} onClick={() => toggleFavorite(product.id)}><Heart /></button><Link className="product-cta" href={`/urun/${product.slug}`}>Ürünü incele <ArrowRight size={14} /></Link></div><div className="product-meta"><span>{product.name}</span><span>{product.detail}</span></div></article>)}</div></section>
+      <section className="featured section-pad" id="featured"><div className="section-heading"><div><span className="eyebrow">USTALIKLA SEÇİLDİ</span><h2>Zarafetin seçkin <em>parçaları.</em></h2></div><Link className="text-link" href="/koleksiyonlar">Tüm parçaları görün <ArrowRight size={15} /></Link></div><div className="product-grid">{products.map((product) => <article className="product" key={product.id}><div className="product-photo"><Link href={`/urun/${product.slug}`} tabIndex={-1}><img src={product.image} alt={product.name} loading="lazy" /></Link><button className={`product-heart ${favorites.includes(product.id) ? 'is-favorite' : ''}`} aria-label={favorites.includes(product.id) ? `${product.name} favorilerden çıkar` : `${product.name} favorilere ekle`} aria-pressed={favorites.includes(product.id)} onClick={() => toggleFavorite(product.id)}><Heart /></button><Link className="product-cta" aria-label={`Ürünü incele: ${product.name}`} href={`/urun/${product.slug}`}>Ürünü incele <ArrowRight size={14} /></Link></div><div className="product-meta"><span>{product.name}</span><span>{product.detail}</span></div></article>)}</div></section>
 
       <section className="story section-pad" id="story"><div className="story-image-wrap"><img src="/jewelry-collection.png" alt="Usta işçiliğiyle hazırlanmış pırlanta yüzük" loading="lazy" /><span className="image-caption">ELDE ŞEKİLLENEN BİR GELENEK</span></div><div className="story-copy"><span className="eyebrow">NÂRİN’İN YAKLAŞIMI</span><h2>Bir mücevherden<br />çok daha <em>fazlası.</em></h2><p>Bir parçayı özel kılan, yalnızca ışıltısı değil; onu seçtiğiniz anın anlamı ve yıllar boyu taşıyacağı hatıradır.</p><p>Her Nârin tasarımı; malzemeye duyulan saygı, ince işçilik ve detaylara gösterilen özenle hayat bulur. Size ait hikâyeye yer açmak için.</p><Link href="/hakkimizda" className="text-link">Hikâyemizi keşfedin <ArrowRight size={15} /></Link></div></section>
 
-      <section className="wedding" id="alyans"><img src="/jewelry-wedding.png" alt="İpek kumaş üzerinde yan yana duran altın alyanslar" loading="lazy" /><div className="wedding-shade"/><div className="wedding-copy"><span className="eyebrow light">BİRLİKTE YAZILAN BİR HİKÂYE</span><h2>Sonsuzluğa verilen<br />bir <em>söz.</em></h2><p>Bir ömür boyu yanınızda taşıyacağınız o küçük, büyük anlam.</p><a className="button button-light" href="#collections">Alyans koleksiyonunu keşfet <ArrowRight size={15} /></a></div><span className="wedding-caption">NÂRİN · İKİ KİŞİYE AİT BİR HİKÂYE</span></section>
+      <section className="wedding" id="alyans"><img src="/jewelry-wedding.png" alt="İpek kumaş üzerinde yan yana duran altın alyanslar" loading="lazy" /><div className="wedding-shade"/><div className="wedding-copy"><span className="eyebrow light">BİRLİKTE YAZILAN BİR HİKÂYE</span><h2>Sonsuzluğa verilen<br />bir <em>söz.</em></h2><p>Bir ömür boyu yanınızda taşıyacağınız o küçük, büyük anlam.</p><a className="button button-light" href="/koleksiyonlar/alyans">Alyans koleksiyonunu keşfet <ArrowRight size={15} /></a></div><span className="wedding-caption">NÂRİN · İKİ KİŞİYE AİT BİR HİKÂYE</span></section>
 
       <section className="boutique section-pad" id="boutique"><div className="boutique-copy"><span className="eyebrow">NÂRİN’DE BULUŞALIM</span><h2>Zarafeti yakından<br /><em>keşfedin.</em></h2><p>Dokunarak seçmek, detayları birlikte değerlendirmek ve size en yakın parçayı bulmak için sizi butiğimize bekliyoruz.</p><div className="boutique-details"><div><MapPin /><span><b>Nârin İstanbul</b><br />Nişantaşı, Teşvikiye Caddesi<br />İstanbul, Türkiye</span></div><div><Clock3 /><span><b>Ziyaret saatleri</b><br />Pazartesi – Cumartesi<br />10.00 – 19.00</span></div></div><div className="boutique-links"><a className="button button-dark" href="https://maps.google.com/?q=Nisantasi+Istanbul">Yol tarifi alın <ArrowRight size={15} /></a><a className="text-link" href="https://wa.me/902120000000"><MessageCircle size={16} /> WhatsApp’tan danışın</a></div></div><div className="boutique-photo"><img src="/jewelry-boutique.png" alt="Nârin İstanbul butiğinin aydınlık, zarif iç mekânı" loading="lazy" /><span>İSTANBUL · NİŞANTAŞI</span></div></section>
 
