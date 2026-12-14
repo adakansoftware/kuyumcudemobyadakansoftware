@@ -8,7 +8,8 @@ const slugs = Object.keys(titles)
 export function generateStaticParams() { return slugs.map((slug) => ({ slug })) }
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
   const { slug } = await params
-  return { title: `${titles[slug] || 'Koleksiyon'} — Nârin İstanbul`, description: 'Nârin Fine Jewellery koleksiyonunu keşfedin.' }
+  const title = slugs.includes(slug) ? titles[slug] : 'Koleksiyon'
+  return { title: `${title} — Nârin İstanbul`, description: 'Nârin Fine Jewellery koleksiyonunu keşfedin.' }
 }
 export default async function Page({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params

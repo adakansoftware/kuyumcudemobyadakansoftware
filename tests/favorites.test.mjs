@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { afterEach, beforeEach, test } from 'node:test'
 import { products } from '../lib/catalog.ts'
-import { createFavoritesStore, readStringList, writeStringList } from '../lib/storage.ts'
+import { createFavoritesStore, maxSearchLength, readStringList, writeStringList } from '../lib/storage.ts'
 
 const key = 'narin-favorites'
 const ids = products.map(({ id }) => id)
@@ -33,6 +33,33 @@ test('rejects malformed lists, duplicates and unknown products', () => {
   assert.strictEqual(store.getSnapshot(), store.getSnapshot())
   store.toggleFavorite('retired')
   assert.deepEqual(store.getSnapshot(), [first, second])
+})
+
+test('oversized storage is ignored and a later valid change restores the favorites', () => {
+  const store = createFavoritesStore(ids)
+  saved.set(key, JSON.stringify(ids))
+  assert.deepEqual(store.getSnapshot(), ids)
+  saved.set(key, ' '.repeat(8192) + JSON.stringify([first]))
+  assert.deepEqual(store.getSnapshot(), [])
+  saved.set(key, JSON.stringify(Array(129).fill(first)))
+  assert.deepEqual(store.getSnapshot(), [])
+  saved.set(key, JSON.stringify([second]))
+  assert.deepEqual(store.getSnapshot(), [second])
+})
+
+test('recent searches preserve valid entries and reject over-budget writes', () => {
+  const name = 'bounded-search-list'
+  const term = 'İ'.repeat(maxSearchLength)
+  saved.set(name, JSON.stringify([term + 'x', 'İnci', term]))
+  assert.deepEqual(readStringList(name), ['İnci', term])
+  writeStringList(name, [term, term])
+  assert.deepEqual(JSON.parse(saved.get(name)), [term])
+  writeStringList(name, [term + 'x'])
+  writeStringList(name, Array(129).fill('Işık'))
+  writeStringList(name, Array.from({ length: 70 }, (_, i) => String(i).padStart(maxSearchLength, 'a')))
+  assert.deepEqual(readStringList(name), [term])
+  writeStringList(name, [])
+  assert.deepEqual(readStringList(name), [])
 })
 
 test('quick view, grid and drawer read the latest selection before every write', () => {

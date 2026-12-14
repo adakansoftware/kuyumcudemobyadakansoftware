@@ -39,3 +39,20 @@ test('returning to a smaller catalog keeps pagination within available pages', (
   assert.equal(readListing(state, path, 6).listing.visibleCount, 12)
   assert.equal(readListing(state, path, 6).scrollY, 0)
 })
+
+test('history restores only own fields and limits each filter group independently', () => {
+  assert.equal(readListing(Object.create({ path }), path, 24), null)
+  assert.equal(readListing(Object.assign([], { path }), path, 24), null)
+  const state = Object.assign(Object.create({ sort: 'Yeniler', scrollY: 120 }), {
+    path,
+    visibleCount: 12 * Number.MAX_SAFE_INTEGER,
+    filters: Object.assign(Object.create({ 'Altın rengi': ['Sarı Altın'] }), {
+      'Altın ayarı': Array(100).fill('14 Ayar'),
+      Koleksiyon: ['İnci'],
+    }),
+  })
+  assert.deepEqual(readListing(state, path, 24), {
+    listing: { ...initialListing, filters: { Koleksiyon: ['İnci'] } },
+    scrollY: undefined,
+  })
+})

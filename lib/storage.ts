@@ -1,22 +1,31 @@
+export const maxSearchLength = 128
+const maxListItems = 128
+const maxStoredLength = 8192
+
 // Keep unsaved writes visible to all components when storage is blocked or full.
 const pending = new Map<string, string>()
 
 function readValue(key: string) {
   if (typeof window === 'undefined') return null
   try {
-    return pending.get(key) ?? window.localStorage.getItem(key)
+    const raw = pending.get(key) ?? window.localStorage.getItem(key)
+    // Bound the value before JSON parsing or caching it in the favorites store.
+    return raw !== null && raw.length <= maxStoredLength ? raw : null
   } catch {
     return null
   }
+}
+
+function isListItem(item: unknown): item is string {
+  return typeof item === 'string' && item.length <= maxSearchLength && item.trim() !== ''
 }
 
 function parseStringList(raw: string | null): string[] {
   if (!raw) return []
   try {
     const value: unknown = JSON.parse(raw)
-    if (!Array.isArray(value)) return []
-    const items = value.filter((item): item is string => typeof item === 'string' && item.trim() !== '')
-    return [...new Set(items)]
+    if (!Array.isArray(value) || value.length > maxListItems) return []
+    return [...new Set(value.filter(isListItem))]
   } catch {
     return []
   }
@@ -27,8 +36,9 @@ export function readStringList(key: string): string[] {
 }
 
 export function writeStringList(key: string, items: string[]): void {
-  if (typeof window === 'undefined') return
-  const raw = JSON.stringify(items)
+  if (typeof window === 'undefined' || items.length > maxListItems || !items.every(isListItem)) return
+  const raw = JSON.stringify([...new Set(items)])
+  if (raw.length > maxStoredLength) return
   try {
     window.localStorage.setItem(key, raw)
     pending.delete(key)

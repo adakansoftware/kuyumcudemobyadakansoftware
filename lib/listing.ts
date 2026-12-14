@@ -18,26 +18,29 @@ export const initialListing = {
 
 export type Listing = typeof initialListing
 
+function ownField(value: unknown, key: string): unknown {
+  if (!value || typeof value !== 'object' || Array.isArray(value) || !Object.hasOwn(value, key)) return
+  return (value as Record<string, unknown>)[key]
+}
+
 // Only restore values supported by this listing and version of the catalog.
 export function readListing(value: unknown, path: string, productCount: number) {
-  if (!value || typeof value !== 'object' || !('path' in value) || value.path !== path) return null
+  if (ownField(value, 'path') !== path) return null
   const filters: FilterMap = {}
-  const saved = 'filters' in value && value.filters
-  if (saved && typeof saved === 'object') {
-    for (const [group, options] of Object.entries(filterOptions)) {
-      const selected = (saved as Record<string, unknown>)[group]
-      if (!Array.isArray(selected)) continue
-      const valid = selected.filter((item): item is string => options.includes(item))
-      if (valid.length) filters[group] = [...new Set(valid)]
-    }
+  const saved = ownField(value, 'filters')
+  for (const [group, options] of Object.entries(filterOptions)) {
+    const selected = ownField(saved, group)
+    if (!Array.isArray(selected) || selected.length > 32) continue
+    const valid = selected.filter((item): item is string => typeof item === 'string' && options.includes(item))
+    if (valid.length) filters[group] = [...new Set(valid)]
   }
-  const sort = 'sort' in value && (value.sort === 'Ada göre' || value.sort === 'Yeniler')
-    ? value.sort : initialListing.sort
-  const limit = 'visibleCount' in value ? value.visibleCount : null
-  const visibleCount = typeof limit === 'number' && limit > 0 && limit % pageSize === 0
+  const order = ownField(value, 'sort')
+  const sort = order === 'Ada göre' || order === 'Yeniler' ? order : initialListing.sort
+  const limit = ownField(value, 'visibleCount')
+  const visibleCount = typeof limit === 'number' && Number.isSafeInteger(limit) && limit > 0 && limit % pageSize === 0
     ? Math.min(limit, Math.max(pageSize, Math.ceil(productCount / pageSize) * pageSize))
     : pageSize
-  const scrollY = 'scrollY' in value && typeof value.scrollY === 'number' && Number.isFinite(value.scrollY)
-    ? Math.max(0, value.scrollY) : undefined
+  const offset = ownField(value, 'scrollY')
+  const scrollY = typeof offset === 'number' && Number.isFinite(offset) ? Math.max(0, offset) : undefined
   return { listing: { filters, sort, visibleCount }, scrollY }
 }
