@@ -145,8 +145,33 @@
 .footer-contact a:first-of-type { font:400 23px var(--font-cormorant); }
 .footer-contact a:last-child { display:flex; align-items:center; gap:10px; margin-top:8px; }
 .footer-bottom { border-top:1px solid #ffffff26; padding-top:16px; display:flex; justify-content:space-between; align-items:center; gap:14px; color:#aaa59d; font-size:9px; letter-spacing:.035em; }
-.footer-bottom div { display:flex; gap:20px; }
-.credit { color:#aaa59d; }
+.footer-bottom > div { display:flex; gap:20px; }
+.footer-bottom > .credit { justify-content:flex-end; }
+@font-face {
+  font-family:'SF Pro Credit';
+  src:url('./fonts/SF-Pro.ttf') format('truetype');
+  font-style:normal;
+  font-weight:1 1000;
+  font-display:swap;
+}
+.credit > .adakan-credit {
+  flex:none;
+  font-family:'SF Pro Credit', var(--font-manrope);
+  line-height:1lh;
+  overflow-wrap:break-word;
+}
+@media screen and (scripting:enabled) {
+  .credit:not([data-load-font]) > .adakan-credit { font-family:inherit; }
+}
+.credit a { color:var(--ivory); }
+.credit a:is(:hover,:focus-visible) { color:var(--gold); }
+@media (max-width:339px) {
+  .credit > .adakan-credit { font-size:11px; }
+}
+@media (min-width:761px) {
+  /* Retain the existing credit slot so the legal links stay in place. */
+  .footer-bottom > .credit { flex-basis:120.48px; }
+}
 .mobile-drawer { display:none; }
 @keyframes rise-in { from { opacity:0; transform:translateY(calc(-49% + 18px)); } to { opacity:1; transform:translateY(-49%); } }
 @keyframes hero-reveal { from { transform:scale(1.025); opacity:.7; } to { transform:scale(1); opacity:1; } }

@@ -122,4 +122,43 @@ export function CollectionExperience({ slug }: { slug?: string }) {
   </>
 }
 
-export function SiteFooter() { return <footer className="footer"><div className="footer-top"><div className="footer-brand"><Link className="wordmark wordmark-footer" href="/">NÂRİN<small>İSTANBUL · FINE JEWELLERY</small></Link><p>İncelikle tasarlandı.<br />Ömür boyu sizinle.</p><a href="https://instagram.com" aria-label="Instagram’da Nârin">Instagram <ArrowRight size={13} /></a></div><div className="footer-column"><span>KOLEKSİYONLAR</span><Link href="/koleksiyonlar/pirlanta">Pırlanta</Link><Link href="/koleksiyonlar/altin">Altın</Link><Link href="/koleksiyonlar/kolye">Kolye</Link><Link href="/koleksiyonlar/alyans">Alyans</Link></div><div className="footer-column"><span>NÂRİN</span><Link href="/hakkimizda">Hakkımızda</Link><Link href="/butigimiz">Butiğimiz</Link><Link href="/iletisim">İletişim</Link><Link href="/sss">Sıkça sorulanlar</Link></div><div className="footer-contact"><span>BİZİMLE İLETİŞİME GEÇİN</span><a href="tel:+902120000000">+90 212 000 00 00</a><a href="mailto:merhaba@narin.com.tr">merhaba@narin.com.tr</a><Link href="/bakim-rehberi">Mücevher bakımı <ArrowRight size={14} /></Link></div></div><div className="footer-bottom"><span>© 2026 Nârin Fine Jewellery. Tüm hakları saklıdır.</span><div><Link href="/sss">Gizlilik</Link><Link href="/sss">Yasal bilgiler</Link></div><a className="credit" href="#">Design by Adakan Software</a></div></footer> }
+// Avoid fetching a 21 MB font for visitors who never approach the footer.
+function loadCreditFont(node: HTMLDivElement | null) {
+  if (!node) return
+  if (!('IntersectionObserver' in window)) {
+    node.dataset.loadFont = ''
+    return
+  }
+  const observer = new IntersectionObserver(([entry]) => {
+    if (!entry.isIntersecting) return
+    node.dataset.loadFont = ''
+    observer.disconnect()
+  }, { rootMargin: '1000px 0px' })
+  observer.observe(node)
+  return () => observer.disconnect()
+}
+
+export function SiteFooter() {
+  return (
+    <footer className="footer">
+      <div className="footer-top"><div className="footer-brand"><Link className="wordmark wordmark-footer" href="/">NÂRİN<small>İSTANBUL · FINE JEWELLERY</small></Link><p>İncelikle tasarlandı.<br />Ömür boyu sizinle.</p><a href="https://instagram.com" aria-label="Instagram’da Nârin">Instagram <ArrowRight size={13} /></a></div><div className="footer-column"><span>KOLEKSİYONLAR</span><Link href="/koleksiyonlar/pirlanta">Pırlanta</Link><Link href="/koleksiyonlar/altin">Altın</Link><Link href="/koleksiyonlar/kolye">Kolye</Link><Link href="/koleksiyonlar/alyans">Alyans</Link></div><div className="footer-column"><span>NÂRİN</span><Link href="/hakkimizda">Hakkımızda</Link><Link href="/butigimiz">Butiğimiz</Link><Link href="/iletisim">İletişim</Link><Link href="/sss">Sıkça sorulanlar</Link></div><div className="footer-contact"><span>BİZİMLE İLETİŞİME GEÇİN</span><a href="tel:+902120000000">+90 212 000 00 00</a><a href="mailto:merhaba@narin.com.tr">merhaba@narin.com.tr</a><Link href="/bakim-rehberi">Mücevher bakımı <ArrowRight size={14} /></Link></div></div>
+      <div className="footer-bottom">
+        <span>© 2026 Nârin Fine Jewellery. Tüm hakları saklıdır.</span>
+        <div><Link href="/sss">Gizlilik</Link><Link href="/sss">Yasal bilgiler</Link></div>
+        <div className="credit" ref={loadCreditFont}>
+          <div className="adakan-credit break-words text-xs text-muted-foreground">
+            Designed by{' '}
+            <a
+              href="https://www.adakansoftware.com"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="adakan-credit font-medium text-foreground transition-colors hover:text-primary"
+            >
+              Adakan Software
+            </a>
+          </div>
+        </div>
+      </div>
+    </footer>
+  )
+}
