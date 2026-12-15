@@ -6,8 +6,8 @@ const basePolicy = [
   "script-src-attr 'none'",
 ]
 
-// Static App Router pages include inline hydration scripts and inline styles.
-// Keep the development server's HMR and debugging tools out of this policy.
+// The static build adds a second, per-document CSP with exact script hashes.
+// Dynamic errors still need Next's inline bootstrap. Keep HMR unrestricted.
 const productionPolicy = [
   "default-src 'none'",
   ...basePolicy,
@@ -44,7 +44,19 @@ const nextConfig = {
     if (production) {
       headers.push({ key: 'Strict-Transport-Security', value: 'max-age=63072000' })
     }
-    return [{ source: '/:path*', headers }]
+    const svgPolicy = [
+      ...basePolicy,
+      "default-src 'none'",
+      "script-src 'none'",
+      "style-src 'unsafe-inline'",
+    ].join('; ')
+    return [
+      { source: '/:path*', headers },
+      ...['/icon.svg', '/placeholder.svg', '/placeholder-logo.svg'].map(source => ({
+        source,
+        headers: [{ key: 'Content-Security-Policy', value: svgPolicy }],
+      })),
+    ]
   },
 }
 

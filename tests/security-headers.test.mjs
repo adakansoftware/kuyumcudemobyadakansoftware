@@ -45,3 +45,13 @@ test('development allows Next.js hot reload without setting a persistent HTTPS p
   assert.doesNotMatch(headers.get('Content-Security-Policy'), /default-src |connect-src |script-src /)
   assert.equal(headers.get('X-Frame-Options'), 'DENY')
 })
+
+test('only the public SVG files override the document policy, and none can run scripts', async () => {
+  const svgRules = (await config.headers()).filter(rule => rule.source.endsWith('.svg'))
+  assert.deepEqual(svgRules.map(rule => rule.source).sort(), ['/icon.svg', '/placeholder-logo.svg', '/placeholder.svg'])
+  for (const rule of svgRules) {
+    const policy = rule.headers.find(header => header.key === 'Content-Security-Policy').value
+    assert.match(policy, /script-src 'none'/)
+    assert.match(policy, /default-src 'none'/)
+  }
+})

@@ -1,5 +1,5 @@
 pmOnFail: ignore
 
-minimumReleaseAgeExclude:
-  - '@next/*'
-  - next
+saveExact: true
+minimumReleaseAge: 1440
+blockExoticSubdeps: true
