@@ -57,3 +57,9 @@ test('deployment tokens survive both direct loads and navigation', () => {
   }
   assert.throws(() => page.render([product + '?unknown=1']), /manifest/)
 })
+
+test('static HTML rejects inline event handlers and JavaScript URLs', () => {
+  assert.throws(() => prepareDocument(html.replace('<main>', '<main onClick="">'), assets), /inline event handler/)
+  assert.throws(() => prepareDocument(html.replace('<main>', '<main><a href=" &#9;JavaScript:"></a>'), assets), /JavaScript URL/)
+  assert.throws(() => prepareDocument(html.replace('<main>', '<main><svg><a xlink:href="javascript:"></a></svg>'), assets), /JavaScript URL/)
+})

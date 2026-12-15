@@ -9,6 +9,7 @@ export function integrity(bytes) {
 // build. Review new formats before granting a CSP hash to a new inline script.
 const bootstrap = '(globalThis["TURBOPACK"] || (globalThis["TURBOPACK"] = [])).push('
 const flight = 'self.__next_f.push('
+const scriptUrlAttributes = new Set(['href', 'src', 'action', 'formaction'])
 
 // Next can append a deployment token to asset URLs. The manifest keys are
 // unversioned paths, while browser requests must keep the original token.
@@ -46,6 +47,12 @@ export function prepareDocument(html, assets) {
   const styles = new Set()
   const edits = []
   function visit(node) {
+    for (const { name, value } of node.attrs ?? []) {
+      if (name.startsWith('on')) throw new Error('Unexpected inline event handler in generated HTML')
+      if (scriptUrlAttributes.has(name) && /^javascript:/i.test(value.replace(/[\t\n\r]/g, '').trimStart())) {
+        throw new Error('Unexpected JavaScript URL in generated HTML')
+      }
+    }
     const tag = node.tagName
     if (tag === 'script' || tag === 'link' || tag === 'style' || tag === 'meta') {
       const attrs = Object.fromEntries(node.attrs.map(({ name, value }) => [name, value]))

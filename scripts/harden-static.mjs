@@ -44,9 +44,11 @@ export function hardenStatic({ distDir, outputs }) {
     }
     collect(entry.fallback.filePath, entry, !route.startsWith('/_'))
   }
-  // Next exposes its generated error documents as static files.
-  for (const entry of outputs.staticFiles) {
-    if (entry.pathname === '/404' || entry.pathname === '/500') collect(entry.filePath, entry, false)
+  // Require the generated error pages to receive the same document policy.
+  for (const route of ['/404', '/500']) {
+    const entry = outputs.staticFiles.find(output => output.pathname === route)
+    if (!entry?.filePath?.endsWith('.html')) throw new Error('Missing static HTML for ' + route)
+    collect(entry.filePath, entry, false)
   }
   if (!navigationChunks.size) throw new Error('No storefront chunks to protect')
 
