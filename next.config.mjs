@@ -1,3 +1,5 @@
+import { fileURLToPath } from 'node:url'
+
 const basePolicy = [
   "base-uri 'none'",
   "object-src 'none'",
@@ -22,6 +24,9 @@ const productionPolicy = [
 
 /** @type {import('next').NextConfig} */
 const nextConfig = {
+  ...(process.env.NODE_ENV === 'production' && {
+    adapterPath: fileURLToPath(new URL('./scripts/build-adapter.mjs', import.meta.url)),
+  }),
   poweredByHeader: false,
   experimental: {
     sri: { algorithm: 'sha384' },
