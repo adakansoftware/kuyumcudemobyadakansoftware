@@ -14,7 +14,17 @@ export async function generateMetadata({ params }: ProductPageProps): Promise<Me
   const { slug } = await params
   const product = products.find((item) => item.slug === slug)
   if (!product) notFound()
-  return pageMetadata(product.name, product.description)
+  const gold = `${product.purity} ${product.color}`
+  const details = [gold.toLocaleLowerCase('tr-TR')]
+  if (product.stone !== 'Taşsız') {
+    const stone = product.stone.toLocaleLowerCase('tr-TR')
+    details.push(product.carat === '—' ? stone : `${product.carat} ${stone}`)
+  }
+  return pageMetadata(
+    `/urun/${product.slug}`,
+    `${product.name} – ${gold}`,
+    `${product.name} · ${details.join(', ')}. ${product.description}`,
+  )
 }
 
 export default async function Page({ params }: ProductPageProps) {

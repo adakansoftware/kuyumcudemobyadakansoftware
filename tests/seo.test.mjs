@@ -1,0 +1,47 @@
+import assert from 'node:assert/strict'
+import { registerHooks } from 'node:module'
+import { test } from 'node:test'
+import { articles, categoryLabels, products } from '../lib/catalog.ts'
+import { siteOrigin } from '../lib/site-origin.ts'
+
+// Resolve the same TypeScript imports as Next, without starting an HTTP server.
+const alias = registerHooks({
+  resolve(name, context, next) {
+    if (!name.startsWith('@/lib/')) return next(name, context)
+    return { shortCircuit: true, url: new URL(`../${name.slice(2)}.ts`, import.meta.url).href }
+  },
+})
+const { default: sitemap } = await import('../app/sitemap.ts')
+const { default: robots } = await import('../app/robots.ts')
+const { pageMetadata } = await import('../lib/seo.ts')
+alias.deregister()
+
+test('the sitemap includes the full catalog and journal but excludes personal pages', () => {
+  const paths = sitemap().map(({ url }) => new URL(url).pathname)
+  assert.equal(new Set(paths).size, paths.length)
+  assert.ok(!paths.includes('/favoriler'))
+  for (const path of [
+    '/', '/bakim-rehberi', '/butigimiz', '/gunluk', '/hakkimizda', '/iletisim',
+    '/iscilik-ve-tasarim', '/koleksiyonlar', '/sss',
+    ...[...Object.keys(categoryLabels), 'altin', 'pirlanta'].map(slug => `/koleksiyonlar/${slug}`),
+    ...products.map(product => `/urun/${product.slug}`),
+    ...articles.map(article => `/gunluk/${article.slug}`),
+  ]) assert.ok(paths.includes(path), path)
+})
+
+test('robots, canonicals, social cards and image sitemap entries agree on the production site', () => {
+  assert.equal(robots().sitemap, siteOrigin + '/sitemap.xml')
+  for (const { url, images } of sitemap()) {
+    const page = new URL(url)
+    const meta = pageMetadata(page.pathname, 'Başlık', 'Açıklama')
+    assert.equal(page.origin, siteOrigin)
+    assert.equal(meta.alternates.canonical, url)
+    assert.equal(meta.openGraph.url, url)
+    assert.equal(meta.robots.index, process.env.VERCEL_ENV !== 'preview')
+    assert.equal(meta.openGraph.type, page.pathname.startsWith('/gunluk/') ? 'article' : 'website')
+    assert.deepEqual(meta.twitter.images, meta.openGraph.images)
+    const image = new URL(meta.openGraph.images[0].url)
+    assert.equal(image.protocol, 'https:')
+    assert.deepEqual(images, image.origin === siteOrigin ? [image.href] : undefined)
+  }
+})
