@@ -1,4 +1,7 @@
-import type { Metadata } from 'next'
+import { pageMetadata } from '@/lib/seo'
 import { JournalPage } from '@/components/editorial-page'
-export const metadata: Metadata = { title: 'Nârin Günlük — Mücevher üzerine notlar', description: 'Mücevher seçimi, altın, pırlanta ve bakım üzerine Nârin’den notlar.' }
+export const metadata = pageMetadata(
+  'Günlük ve Mücevher Rehberleri',
+  'Pırlanta seçiminden yüzük ölçüsüne, alyanslardan mücevher bakımına kadar İnci Kuyumculuk’un rehberlerini okuyun.',
+)
 export default function Page() { return <JournalPage /> }

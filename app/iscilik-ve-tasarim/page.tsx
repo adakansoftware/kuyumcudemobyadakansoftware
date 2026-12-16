@@ -1,4 +1,7 @@
-import type { Metadata } from 'next'
+import { pageMetadata } from '@/lib/seo'
 import { CorporatePage } from '@/components/editorial-page'
-export const metadata: Metadata = { title: 'İşçilik ve Tasarım — Nârin İstanbul', description: 'Nârin tasarımlarının arkasındaki işçilik ve tasarım yaklaşımı.' }
+export const metadata = pageMetadata(
+  'İşçilik ve Tasarım',
+  'Altının tonu, taşın kesimi ve yüzey dokusu mücevherin karakterini nasıl belirler? İnci Kuyumculuk’un tasarım yaklaşımını keşfedin.',
+)
 export default function Page() { return <CorporatePage slug="iscilik-ve-tasarim" /> }

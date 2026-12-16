@@ -1,4 +1,8 @@
-import type { Metadata } from 'next'
+import { storeAddress } from '@/lib/catalog'
+import { pageMetadata } from '@/lib/seo'
 import { CorporatePage } from '@/components/editorial-page'
-export const metadata: Metadata = { title: 'İletişim — Nârin İstanbul', description: 'Nârin İstanbul ile iletişime geçin.' }
+export const metadata = pageMetadata(
+  'İletişim ve Yol Tarifi',
+  `İnci Kuyumculuk mağaza adresi ${storeAddress}. Mağazamıza ulaşmak için haritadan yol tarifi alın.`,
+)
 export default function Page() { return <CorporatePage slug="iletisim" /> }

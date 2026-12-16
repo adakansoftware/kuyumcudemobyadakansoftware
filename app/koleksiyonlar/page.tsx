@@ -1,6 +1,9 @@
-import type { Metadata } from 'next'
+import { pageMetadata } from '@/lib/seo'
 import { CollectionExperience } from '@/components/collection-experience'
 
-export const metadata: Metadata = { title: 'Koleksiyonlar — Nârin İstanbul', description: 'Nârin Fine Jewellery koleksiyonlarını keşfedin.' }
+export const metadata = pageMetadata(
+  'Mücevher Koleksiyonları',
+  'İnci Kuyumculuk’un yüzük, kolye, küpe, bilezik ve alyans modellerini inceleyin. Altın ayarı, renk ve taş türüne göre seçim yapın.',
+)
 
 export default function Page() { return <CollectionExperience /> }

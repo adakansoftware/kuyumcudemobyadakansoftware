@@ -1,4 +1,5 @@
 import type { Metadata } from 'next'
+import { pageMetadata } from '@/lib/seo'
 import { notFound } from 'next/navigation'
 import { ProductDetail } from '@/components/product-detail'
 import { products } from '@/lib/catalog'
@@ -12,10 +13,8 @@ export function generateStaticParams() {
 export async function generateMetadata({ params }: ProductPageProps): Promise<Metadata> {
   const { slug } = await params
   const product = products.find((item) => item.slug === slug)
-  return {
-    title: product ? `${product.name} — Nârin İstanbul` : 'Mücevher — Nârin İstanbul',
-    description: product?.description,
-  }
+  if (!product) notFound()
+  return pageMetadata(product.name, product.description)
 }
 
 export default async function Page({ params }: ProductPageProps) {

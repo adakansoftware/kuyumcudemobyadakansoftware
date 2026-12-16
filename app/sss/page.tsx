@@ -1,4 +1,7 @@
-import type { Metadata } from 'next'
+import { pageMetadata } from '@/lib/seo'
 import { CorporatePage } from '@/components/editorial-page'
-export const metadata: Metadata = { title: 'Sıkça Sorulanlar — Nârin İstanbul', description: 'Nârin koleksiyonları ve butik ziyaretleri hakkında sıkça sorulanlar.' }
+export const metadata = pageMetadata(
+  'Sıkça Sorulan Sorular',
+  'Yüzük ölçüsü, mücevher bakımı, altın ayarı ve İnci Kuyumculuk’un Van İpekyolu mağazasına ulaşım hakkında sorularınıza yanıt bulun.',
+)
 export default function Page() { return <CorporatePage slug="sss" /> }
