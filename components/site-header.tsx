@@ -4,6 +4,8 @@ import { useEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react'
 import Link from 'next/link'
 import { ArrowRight, Heart, Menu, Search, X } from 'lucide-react'
 import { products } from '@/lib/catalog'
+import { goldProducts } from '@/lib/gold-prices'
+import { useGoldPrices } from '@/lib/use-gold-prices'
 import { useFavorites } from '@/lib/use-favorites'
 import { useDialog } from '@/lib/use-dialog'
 import { maxSearchLength, readStringList, writeStringList } from '@/lib/storage'
@@ -20,9 +22,52 @@ const navGroups = [
   { label: 'Pırlanta', href: '/koleksiyonlar/pirlanta', image: '/jewelry-hero.png', note: 'Işığın izinde' },
   { label: 'Alyans', href: '/koleksiyonlar/alyans', image: '/jewelry-wedding.png', note: 'Bir ömür yan yana' },
 ]
-const goldRows = [
-  ['Gram Altın', '2.845,20 ₺', '2.910,40 ₺', '+0,42%'], ['Çeyrek Altın', '4.638,00 ₺', '4.782,00 ₺', '+0,31%'], ['Yarım Altın', '9.276,00 ₺', '9.564,00 ₺', '+0,31%'], ['Tam Altın', '18.552,00 ₺', '19.128,00 ₺', '+0,31%'], ['Cumhuriyet Altını', '19.120,00 ₺', '19.445,00 ₺', '+0,28%'], ['22 Ayar Bilezik', '2.610,00 ₺', '2.790,00 ₺', '+0,36%'],
-]
+const amount = new Intl.NumberFormat('tr-TR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
+const date = new Intl.DateTimeFormat('tr-TR', { timeZone: 'Europe/Istanbul', day: '2-digit', month: '2-digit', year: 'numeric' })
+const time = new Intl.DateTimeFormat('tr-TR', { timeZone: 'Europe/Istanbul', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' })
+
+function lira(value?: number) {
+  return value === undefined ? '—' : `${amount.format(value)} ₺`
+}
+
+function percentage(value?: number) {
+  return value === undefined ? '—' : `${value > 0 ? '+' : ''}${amount.format(value)}%`
+}
+
+function GoldMarket() {
+  const [goldOpen, setGoldOpen] = useState(false)
+  const { prices, label } = useGoldPrices()
+  const gram = prices?.quotes[0]
+
+  return (
+    <div className="gold-market" data-nosnippet="">
+      <button className="gold-market-toggle" aria-expanded={goldOpen} onClick={() => setGoldOpen(!goldOpen)}>
+        <span>ALTIN PİYASASI <i>{label}</i></span>
+        <span className="gold-market-sample">Gram Altın <b>{lira(gram?.sell)}</b><small>{percentage(gram?.change)}</small></span>
+        <span className="gold-market-open">{goldOpen ? 'Fiyatları gizle' : 'Detaylı fiyatlar'} <span>{goldOpen ? '−' : '+'}</span></span>
+      </button>
+      {goldOpen && <div className="gold-market-detail">
+        <div className="gold-market-heading">
+          <span className="eyebrow">KAPALIÇARŞI · GÖSTERGE FİYATLARI</span>
+          <span>{prices
+            ? `Fiyat saati: ${date.format(prices.updatedAt)} · ${time.format(prices.updatedAt)}`
+            : label === 'VERİ YOK' ? 'Fiyatlara şu anda ulaşılamıyor.' : 'Fiyatlar yükleniyor…'}</span>
+        </div>
+        <div className="gold-table">
+          <div className="gold-table-head"><span>ÜRÜN</span><span>ALIŞ</span><span>SATIŞ</span><span>DEĞİŞİM</span></div>
+          {goldProducts.map(([code, name], index) => {
+            const quote = prices?.quotes[index]
+            return <div className="gold-table-row" key={code}>
+              <span>{name}</span><span>{lira(quote?.buy)}</span><span>{lira(quote?.sell)}</span><span>{percentage(quote?.change)}</span>
+            </div>
+          })}
+        </div>
+        <p>Kaynak KuyumcuOdasi.com · Mağaza fiyatları değişebilir.</p>
+      </div>}
+    </div>
+  )
+}
+
 const recentKey = 'narin-recent-searches'
 
 export function SiteHeader() {
@@ -30,7 +75,6 @@ export function SiteHeader() {
   const [searchOpen, setSearchOpen] = useState(false)
   const [menuOpen, setMenuOpen] = useState(false)
   const [query, setQuery] = useState('')
-  const [goldOpen, setGoldOpen] = useState(false)
   const { favorites: favoriteIds, removeFavorite } = useFavorites()
   const favoritesCount = favoriteIds.length
   const [favoritesOpen, setFavoritesOpen] = useState(false)
@@ -142,6 +186,6 @@ export function SiteHeader() {
     {menuOpen && <div className="mobile-drawer" role="dialog" aria-modal="true" aria-label="Mobil menü" ref={mobileRef} tabIndex={-1}><div className="drawer-head"><Link className="wordmark" href="/" onClick={closeOverlays}>İNCİ<small>KUYUMCULUK</small></Link><button className="icon-button" aria-label="Menüyü kapat" onClick={() => setMenuOpen(false)}><X /></button></div><nav>{[['Koleksiyonlar','/koleksiyonlar'],['Altın','/koleksiyonlar/altin'],['Pırlanta','/koleksiyonlar/pirlanta'],['Alyans','/koleksiyonlar/alyans'],['Günlük','/gunluk'],['Hakkımızda','/hakkimizda'],['İletişim','/iletisim']].map(([label, href]) => <Link key={label} href={href} onClick={() => setMenuOpen(false)}>{label}<ArrowRight size={16} /></Link>)}</nav><p>İnci Kuyumculuk seçkisi.</p></div>}
     {searchOpen && <div className="search-overlay" role="dialog" aria-modal="true" aria-label="Ürün arama" onMouseDown={(event) => { if (event.target === event.currentTarget) setSearchOpen(false) }} ref={searchRef} tabIndex={-1}><div className="search-sheet"><div className="search-sheet-top"><span className="eyebrow">İNCİ’DE ARAYIN</span><button className="icon-button" aria-label="Aramayı kapat" onClick={() => setSearchOpen(false)}><X /></button></div><label className="search-input-wrap" htmlFor="site-search"><Search size={21} /><input id="site-search" maxLength={maxSearchLength} data-autofocus="true" aria-label="Ürün arama" value={query} onChange={(event) => setQuery(event.target.value.slice(0, maxSearchLength))} onKeyDown={(event) => { if (event.key === 'Enter' && query.trim()) setSearch(query) }} placeholder="Bir parça, materyal veya koleksiyon arayın" /></label><div className="search-content">{query.trim() ? <><p className="search-result-count" role="status">{results.length} parça bulundu</p>{results.length ? <div className="search-results">{results.map((product) => <Link href={`/urun/${product.slug}`} key={product.id} onClick={() => { setSearch(query); setSearchOpen(false) }}><img src={product.image} alt="" /><span><b>{product.name}</b><small>{product.categoryLabel} · {product.material}</small></span><ArrowRight size={15} /></Link>)}</div> : <div className="search-empty"><h3>Aradığınız parçayı bulamadık.</h3><p>Başka bir kelime deneyin veya koleksiyonlara göz atın.</p><Link className="text-link" href="/koleksiyonlar" onClick={() => setSearchOpen(false)}>Koleksiyonları keşfet <ArrowRight size={14} /></Link></div>}</> : <><div className="search-group"><span className="eyebrow">ÖNERİLEN ARAMALAR</span><div className="search-suggestions">{['Tektaş', 'Alyans', 'İnci', 'Altın bilezik'].map((item) => <button key={item} onClick={() => setSearch(item)}>{item}</button>)}</div></div><div className="search-group"><span className="eyebrow">SON ARAMALAR</span><div className="search-suggestions">{(recent.length ? recent : ['Pırlanta', 'Yüzük', 'Kolye']).map((item) => <button key={item} onClick={() => setSearch(item)}>{item}</button>)}</div></div></>}</div></div></div>}
     {favoritesOpen && <div className="favorites-drawer-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) setFavoritesOpen(false) }}><aside className="favorites-drawer" role="dialog" aria-modal="true" aria-labelledby="favorites-drawer-title" ref={favoritesRef} tabIndex={-1}><div className="favorites-drawer-head"><span className="eyebrow">SİZE AİT BİR SEÇKİ</span><button className="icon-button" aria-label="Favorileri kapat" onClick={() => setFavoritesOpen(false)}><X /></button></div><h2 id="favorites-drawer-title">Favorileriniz<span>.</span></h2>{favoriteIds.length ? <><div className="favorites-drawer-items">{products.filter((product) => favoriteIds.includes(product.id)).map((product) => <article key={product.id}><Link href={`/urun/${product.slug}`} onClick={() => setFavoritesOpen(false)}><img src={product.image} alt={product.name} /><span><b>{product.name}</b><small>{product.purity} · {product.categoryLabel}</small></span></Link><button aria-label={`${product.name} favorilerden çıkar`} onClick={() => removeFavorite(product.id)}><X size={15} /></button></article>)}</div><Link className="button button-dark favorites-drawer-link" href="/favoriler" onClick={() => setFavoritesOpen(false)}>Tüm favorileri gör <ArrowRight size={15} /></Link></> : <div className="favorites-drawer-empty"><Heart size={22} /><p>Henüz kaydettiğiniz bir parça yok.</p><Link href="/koleksiyonlar" className="text-link" onClick={() => setFavoritesOpen(false)}>Koleksiyonları keşfet <ArrowRight size={14} /></Link></div>}</aside></div>}
-    <div className="gold-market" data-nosnippet=""><button className="gold-market-toggle" aria-expanded={goldOpen} onClick={() => setGoldOpen(!goldOpen)}><span>ALTIN PİYASASI <i>ÖRNEK VERİ</i></span><span className="gold-market-sample">Gram Altın <b>2.910,40 ₺</b><small>+0,42%</small></span><span className="gold-market-open">{goldOpen ? 'Fiyatları gizle' : 'Detaylı fiyatlar'} <span>{goldOpen ? '−' : '+'}</span></span></button>{goldOpen && <div className="gold-market-detail"><div className="gold-market-heading"><span className="eyebrow">GÜNLÜK PİYASA GÖRÜNÜMÜ · ÖRNEK VERİ</span><span>Son güncelleme: 14.12.2026 · 10.30</span></div><div className="gold-table"><div className="gold-table-head"><span>ÜRÜN</span><span>ALIŞ</span><span>SATIŞ</span><span>DEĞİŞİM</span></div>{goldRows.map(([name, buy, sell, change]) => <div className="gold-table-row" key={name}><span>{name}</span><span>{buy}</span><span>{sell}</span><span>{change}</span></div>)}</div><p>Gösterilen fiyatlar yalnızca arayüz örneğidir; güncel piyasa fiyatı değildir.</p></div>}</div>
+    <GoldMarket />
   </>
 }

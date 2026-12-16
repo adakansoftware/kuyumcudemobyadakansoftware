@@ -1,0 +1,56 @@
+import { parseGoldPrices, refreshMs, type GoldPrices } from '@/lib/gold-prices'
+
+export const dynamic = 'force-dynamic'
+
+const source = 'https://kuyumcuodasi.com/api/live-data'
+const maxBytes = 256 * 1024
+
+async function readPrices(): Promise<GoldPrices | null> {
+  const response = await fetch(source, {
+    headers: { Accept: 'application/json' },
+    cache: 'no-store',
+    redirect: 'error',
+    signal: AbortSignal.timeout(6000),
+  })
+  if (!response.ok || !response.body || response.headers.get('content-type')?.split(';')[0] !== 'application/json') {
+    await response.body?.cancel()
+    return null
+  }
+
+  const reader = response.body.getReader()
+  const decoder = new TextDecoder()
+  let body = ''
+  let bytes = 0
+  while (true) {
+    const { done, value } = await reader.read()
+    if (done) break
+    bytes += value.byteLength
+    if (bytes > maxBytes) {
+      await reader.cancel()
+      return null
+    }
+    body += decoder.decode(value, { stream: true })
+  }
+  return parseGoldPrices(JSON.parse(body + decoder.decode()), Date.now())
+}
+
+// Coalesce simultaneous requests on a cold instance. The CDN may only cache
+// a successful result for the time remaining in this same refresh window.
+let pending: Promise<GoldPrices | null> | undefined
+let expiresAt = 0
+
+export async function GET() {
+  if (!pending || Date.now() >= expiresAt) {
+    expiresAt = Date.now() + refreshMs
+    pending = readPrices().catch(() => null)
+  }
+  const prices = await pending
+  const headers = new Headers({ 'X-Robots-Tag': 'noindex', 'Cache-Control': 'no-store' })
+  if (!prices) {
+    return Response.json({ error: 'Fiyatlar alınamadı.' }, { status: 502, headers })
+  }
+  const ttl = Math.max(0, Math.floor((expiresAt - Date.now()) / 1000))
+  headers.set('Cache-Control', 'public, max-age=0, must-revalidate')
+  headers.set('Vercel-CDN-Cache-Control', `public, s-maxage=${ttl}`)
+  return Response.json(prices, { headers })
+}
