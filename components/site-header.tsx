@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react'
 import Link from 'next/link'
 import { ArrowRight, Heart, Menu, Search, X } from 'lucide-react'
-import { products } from '@/lib/catalog'
+import { collectionImage, products } from '@/lib/catalog'
 import { goldProducts } from '@/lib/gold-prices'
 import { useGoldPrices } from '@/lib/use-gold-prices'
 import { useFavorites } from '@/lib/use-favorites'
@@ -17,7 +17,7 @@ const categories = [
   { label: 'Setler', href: '/koleksiyonlar' }, { label: 'Yeni koleksiyonlar', href: '/koleksiyonlar' },
 ]
 const navGroups = [
-  { label: 'Koleksiyonlar', href: '/koleksiyonlar', image: '/jewelry-collection.png', note: 'Tüm koleksiyonlar' },
+  { label: 'Koleksiyonlar', href: '/koleksiyonlar', image: collectionImage(), note: 'Tüm koleksiyonlar' },
   { label: 'Altın', href: '/koleksiyonlar/altin', image: '/catalog-gold-bangle.png', note: 'Altının sıcak tonu' },
   { label: 'Pırlanta', href: '/koleksiyonlar/pirlanta', image: '/jewelry-hero.png', note: 'Işığın izinde' },
   { label: 'Alyans', href: '/koleksiyonlar/alyans', image: '/jewelry-wedding.png', note: 'Bir ömür yan yana' },

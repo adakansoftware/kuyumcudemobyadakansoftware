@@ -1,24 +1,21 @@
 import type { Metadata } from 'next'
-import { articles, categoryLabels, corporatePages, products, storeName } from '@/lib/catalog'
+import { articles, categoryLabels, collectionImage, corporatePages, homeImage, products, storeName } from '@/lib/catalog'
 import { siteOrigin } from '@/lib/site-origin'
 
 export const collectionSlugs = [...Object.keys(categoryLabels), 'altin', 'pirlanta']
 
 // Each indexable route has one primary image, shared by social cards and the sitemap.
 export const publicPages = new Map<string, string>([
-  ['/', '/jewelry-hero.png'],
+  ['/', homeImage],
   ['/bakim-rehberi', corporatePages['bakim-rehberi'].image],
   ['/butigimiz', corporatePages.butik.image],
   ['/gunluk', articles[0].image],
   ['/hakkimizda', corporatePages.hakkimizda.image],
   ['/iletisim', corporatePages.iletisim.image],
   ['/iscilik-ve-tasarim', corporatePages['iscilik-ve-tasarim'].image],
-  ['/koleksiyonlar', '/jewelry-collection.png'],
+  ['/koleksiyonlar', collectionImage()],
   ['/sss', corporatePages.sss.image],
-  ...collectionSlugs.map(slug => [
-    `/koleksiyonlar/${slug}`,
-    slug === 'alyans' ? '/jewelry-wedding.png' : slug === 'kolye' ? '/jewelry-hero.png' : '/jewelry-collection.png',
-  ] as const),
+  ...collectionSlugs.map(slug => [`/koleksiyonlar/${slug}`, collectionImage(slug)] as const),
   ...products.map(product => [`/urun/${product.slug}`, product.image] as const),
   ...articles.map(article => [`/gunluk/${article.slug}`, article.image] as const),
 ])

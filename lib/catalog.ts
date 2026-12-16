@@ -58,6 +58,27 @@ export const articles = [
   { slug: 'alyans-secimi', title: 'Alyans seçerken birlikte düşünün', category: 'BİR ÖMÜRLÜK', excerpt: 'Günlük rahatlık, ölçü ve kişisel anlam arasında size ait bir denge.', image: '/jewelry-wedding.png', body: ['Alyansınızı seçerken yalnızca görünüşünü değil, gün içindeki kullanımını da düşünün. Kenar formu, genişlik ve yüzey dokusu parmağınızdaki hissi değiştirir.', 'Aynı tasarımı seçmek zorunda değilsiniz. Birbirini tamamlayan farklı formlar da birlikte bir hikâye anlatabilir.', 'Ölçü ve yüzey seçeneklerini butiğimizde yan yana karşılaştırabilirsiniz.'] },
 ]
 
+export const homeImage = '/vitrin/hasir-yatay.webp'
+export const craftsmanshipImage = '/vitrin/altin-kalem-isi.webp'
+
+// Collection covers are editorial images, independent of individual product photos.
+const collectionImages: Record<string, string> = {
+  bileklik: '/vitrin/altin-bileklik.webp',
+  bilezik: '/vitrin/burma-bilezik.webp',
+  yuzuk: '/vitrin/telkari-yuzuk.webp',
+  kolye: '/vitrin/altin-kolye.webp',
+  kupe: '/vitrin/halka-kupe.webp',
+  alyans: '/vitrin/altin-alyans.webp',
+  altin: '/vitrin/burma-bilezik.webp',
+  kelepce: '/catalog-gold-bracelet.png',
+  aksesuar: craftsmanshipImage,
+  pirlanta: '/jewelry-collection.png',
+}
+
+export function collectionImage(slug?: string) {
+  return (slug && collectionImages[slug]) || collectionImages.bilezik
+}
+
 export const storeName = 'İnci Kuyumculuk'
 export const streetAddress = 'Kazımkarabekir Blv. No:15E'
 export const district = 'İpekyolu'
@@ -66,10 +87,10 @@ export const storeAddress = `${streetAddress}, ${district}, ${city}, Türkiye`
 export const directionsUrl = `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(storeAddress)}`
 
 export const corporatePages: Record<string, { title: string; eyebrow: string; intro: string; sections: { heading: string; body: string }[]; image: string }> = {
-  hakkimizda: { title: 'İnci’nin dünyası', eyebrow: 'HAKKIMIZDA', intro: 'Mücevheri, bir anın ve kişisel bir hikâyenin taşıyıcısı olarak görüyoruz.', image: '/jewelry-collection.png', sections: [{ heading: 'Özenle seçilmiş detaylar', body: 'Her tasarımda malzemeye saygı, dengeli oranlar ve uzun süre taşınabilecek bir sadelik arıyoruz. Her parçanın yolculuğunu tasarımdan son dokunuşa kadar dikkatle takip ediyoruz.' }, { heading: 'Sizin hikâyenize yer açmak', body: 'Kimi zaman küçük bir hediye, kimi zaman birlikte verilen bir söz… İnci’de parçaların anlamı, onları seçen kişinin hikâyesiyle tamamlanır.' }] },
-  'iscilik-ve-tasarim': { title: 'Elde şekillenen zarafet', eyebrow: 'İŞÇİLİK VE TASARIM', intro: 'Bir tasarımın inceliği, her dokunuşta gösterilen özenle ortaya çıkar.', image: '/jewelry-hero.png', sections: [{ heading: 'Malzemeye duyulan saygı', body: 'Altının tonu, taşın kesimi ve yüzeyin hissi bir araya gelerek her parçanın karakterini oluşturur. Tasarım sürecinde her detay, parçanın bütünüyle uyum içinde değerlendirilir.' }, { heading: 'Küçük dokunuşlar', body: 'Kenarların yumuşaklığı, taşların yerleşimi ve parçanın gündelik hayattaki dengesi; tasarımın görünmeyen ama hissedilen tarafıdır.' }] },
+  hakkimizda: { title: 'İnci’nin dünyası', eyebrow: 'HAKKIMIZDA', intro: 'Mücevheri, bir anın ve kişisel bir hikâyenin taşıyıcısı olarak görüyoruz.', image: '/vitrin/hasir-gerdanlik.webp', sections: [{ heading: 'Özenle seçilmiş detaylar', body: 'Her tasarımda malzemeye saygı, dengeli oranlar ve uzun süre taşınabilecek bir sadelik arıyoruz. Her parçanın yolculuğunu tasarımdan son dokunuşa kadar dikkatle takip ediyoruz.' }, { heading: 'Sizin hikâyenize yer açmak', body: 'Kimi zaman küçük bir hediye, kimi zaman birlikte verilen bir söz… İnci’de parçaların anlamı, onları seçen kişinin hikâyesiyle tamamlanır.' }] },
+  'iscilik-ve-tasarim': { title: 'Elde şekillenen zarafet', eyebrow: 'İŞÇİLİK VE TASARIM', intro: 'Bir tasarımın inceliği, her dokunuşta gösterilen özenle ortaya çıkar.', image: craftsmanshipImage, sections: [{ heading: 'Malzemeye duyulan saygı', body: 'Altının tonu, taşın kesimi ve yüzeyin hissi bir araya gelerek her parçanın karakterini oluşturur. Tasarım sürecinde her detay, parçanın bütünüyle uyum içinde değerlendirilir.' }, { heading: 'Küçük dokunuşlar', body: 'Kenarların yumuşaklığı, taşların yerleşimi ve parçanın gündelik hayattaki dengesi; tasarımın görünmeyen ama hissedilen tarafıdır.' }] },
   butik: { title: 'İpekyolu’nda buluşalım', eyebrow: 'BUTİĞİMİZ', intro: 'Parçaları yakından görmek, dokunmak ve birlikte değerlendirmek için sizi bekliyoruz.', image: '/jewelry-boutique.png', sections: [{ heading: 'Ziyaret bilgileri', body: `${storeName} · ${storeAddress}. Haritadan yol tarifi alabilirsiniz.` }, { heading: 'Yakından inceleyin', body: 'Altının tonunu ve taşların ışığı nasıl yansıttığını görmek için beğendiğiniz parçaları mağazamızda yan yana inceleyebilirsiniz.' }] },
   iletisim: { title: 'Size nasıl yardımcı olabiliriz?', eyebrow: 'İLETİŞİM', intro: 'Ürünler, ölçüler veya butiğimizi ziyaret hakkında bizimle konuşun.', image: '/jewelry-boutique.png', sections: [{ heading: 'Mağaza adresi', body: `${storeName} mağazası · ${storeAddress}` }, { heading: 'Ziyaretinizden önce', body: 'Beğendiğiniz parça için ürün sayfasındaki referans numarasını not edin.' }] },
-  'bakim-rehberi': { title: 'Işıltısına özen gösterin', eyebrow: 'MÜCEVHER BAKIM REHBERİ', intro: 'Küçük bakım alışkanlıkları, sevdiğiniz parçaların güzelliğini korumaya yardımcı olur.', image: '/jewelry-collection.png', sections: [{ heading: 'Günlük kullanım', body: 'Parfüm ve kozmetik ürünlerinden sonra mücevherinizi takın. Spor, temizlik ve yüzme sırasında parçalarınızı çıkarmak yüzeylerini korur.' }, { heading: 'Saklama ve temizlik', body: 'Parçaları ayrı yumuşak keselerde saklayın. Altın için ılık su ve nötr sabun kullanabilirsiniz. İnci ve hassas taşları kimyasallardan uzak tutun.' }] },
+  'bakim-rehberi': { title: 'Işıltısına özen gösterin', eyebrow: 'MÜCEVHER BAKIM REHBERİ', intro: 'Küçük bakım alışkanlıkları, sevdiğiniz parçaların güzelliğini korumaya yardımcı olur.', image: collectionImage('kupe'), sections: [{ heading: 'Günlük kullanım', body: 'Parfüm ve kozmetik ürünlerinden sonra mücevherinizi takın. Spor, temizlik ve yüzme sırasında parçalarınızı çıkarmak yüzeylerini korur.' }, { heading: 'Saklama ve temizlik', body: 'Parçaları ayrı yumuşak keselerde saklayın. Altın için ılık su ve nötr sabun kullanabilirsiniz. İnci ve hassas taşları kimyasallardan uzak tutun.' }] },
   sss: { title: 'Sıkça sorulan sorular', eyebrow: 'MERAK ETTİKLERİNİZ', intro: 'Koleksiyonlarımız ve ziyaretiniz hakkında sık karşılaştığımız sorular.', image: '/jewelry-boutique.png', sections: [{ heading: 'Ürünlerin materyal bilgilerini nasıl öğrenebilirim?', body: 'Her ürün sayfasında ayar, altın rengi ve taş bilgilerini bulabilirsiniz. Ek bilgi için ürün referans numarasıyla bize ulaşabilirsiniz.' }, { heading: 'Yüzük ölçümü nasıl öğrenebilirim?', body: 'Size iyi oturan bir yüzüğü butiğimizde ölçtürebilir veya bir danışmanımızdan destek alabilirsiniz.' }, { heading: 'Van’daki mağazanıza nasıl ulaşabilirim?', body: `Mağaza adresimiz ${storeAddress}. İletişim sayfasından yol tarifi alabilirsiniz.` }, { heading: 'Mücevher bakımı için ne yapmalıyım?', body: 'Parçalarınızı ayrı saklayın, kozmetik ve kimyasallardan koruyun. İnci gibi hassas taşlarda profesyonel bakım tercih edin.' }] },
 }
