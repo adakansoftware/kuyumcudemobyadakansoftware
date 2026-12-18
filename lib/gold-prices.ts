@@ -8,7 +8,7 @@ export const goldProducts = [
 ] as const
 
 export const refreshMs = 60_000
-const maxAgeMs = 24 * 60 * refreshMs
+export const maxQuoteAgeMs = 24 * 60 * refreshMs
 
 type Quote = {
   buy: number
@@ -59,7 +59,7 @@ export function parseGoldPrices(data: unknown, now: number): GoldPrices | null {
     const row = data.market[code]
     if (!isRecord(row) || row.code !== code) return null
     const time = quoteTime(row.updated_at)
-    if (!Number.isFinite(time) || time > now + refreshMs || now - time >= maxAgeMs) return null
+    if (!Number.isFinite(time) || time > now + refreshMs || now - time >= maxQuoteAgeMs) return null
     updatedAt = Math.min(updatedAt, time)
     quotes.push({
       buy: decimal(row.buy_price),
@@ -72,7 +72,7 @@ export function parseGoldPrices(data: unknown, now: number): GoldPrices | null {
 }
 
 export function goldState(data: GoldPrices | null, failed: boolean, now: number) {
-  if (!data || now - data.updatedAt >= maxAgeMs || data.updatedAt > now + refreshMs) {
+  if (!data || now - data.updatedAt >= maxQuoteAgeMs || data.updatedAt > now + refreshMs) {
     return { label: failed || data ? 'VERİ YOK' : 'YÜKLENİYOR', prices: null }
   }
   const delayed = failed || now - data.updatedAt >= 10 * refreshMs

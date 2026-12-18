@@ -63,3 +63,7 @@ test('static HTML rejects inline event handlers and JavaScript URLs', () => {
   assert.throws(() => prepareDocument(html.replace('<main>', '<main><a href=" &#9;JavaScript:"></a>'), assets), /JavaScript URL/)
   assert.throws(() => prepareDocument(html.replace('<main>', '<main><svg><a xlink:href="javascript:"></a></svg>'), assets), /JavaScript URL/)
 })
+
+test('HTML without an explicit closing head fails before the rewrite phase', () => {
+  assert.throws(() => prepareDocument(html.replace('</head>', ''), assets), /Missing explicit document head/)
+})

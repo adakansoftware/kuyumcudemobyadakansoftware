@@ -46,6 +46,21 @@ export const products: Product[] = [
   { id: 'NR-024', slug: 'geometrik-kupeler', name: 'Geometrik Küpeler', category: 'kupe', categoryLabel: 'Küpe', collection: 'İstanbul', material: 'Altın', purity: '14 Ayar', color: 'Sarı Altın', stone: 'Taşsız', carat: '—', weight: '3,3 g', description: 'Şehrin mimari çizgilerinden ilham alan küçük geometrik formlar.', image: photo('photo-1535632066927-ab7c9ab60908', 1600), reference: 'NR-KP-1424', sizes: [] },
 ]
 
+function normalizeSearch(value: string) {
+  return value.normalize('NFC').trim().replace(/\s+/g, ' ').toLocaleLowerCase('tr-TR')
+}
+
+const searchIndex = products.map(product => ({
+  product,
+  text: normalizeSearch([product.name, product.categoryLabel, product.material, product.collection, product.reference].join(' ')),
+}))
+
+export function searchProducts(query: string) {
+  const term = normalizeSearch(query)
+  if (!term) return []
+  return searchIndex.filter(({ text }) => text.includes(term)).slice(0, 5).map(({ product }) => product)
+}
+
 export const categoryLabels: Record<string, string> = {
   yuzuk: 'Yüzük', kolye: 'Kolye', kupe: 'Küpe', bileklik: 'Bileklik', bilezik: 'Bilezik', kelepce: 'Kelepçe', alyans: 'Alyans', aksesuar: 'Diğer parçalar',
 }

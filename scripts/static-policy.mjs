@@ -40,7 +40,8 @@ export function prepareDocument(html, assets) {
   const root = document.childNodes.find(node => node.tagName === 'html')
   const head = root?.childNodes.find(node => node.tagName === 'head')
   const start = head?.sourceCodeLocation?.startTag.endOffset
-  if (!start) throw new Error('Missing explicit document head')
+  const end = head?.sourceCodeLocation?.endTag?.startOffset
+  if (!start || !end) throw new Error('Missing explicit document head')
 
   const scripts = new Set()
   const chunks = new Set()
@@ -97,7 +98,7 @@ export function prepareDocument(html, assets) {
     const preload = missing.map(url =>
       '<script async="" fetchpriority="low" src="' + url + '" integrity="' + assetHash(assets, url) + '"></script>'
     ).join('')
-    const changes = [...edits, [head.sourceCodeLocation.endTag.startOffset, preload]]
+    const changes = [...edits, [end, preload]]
     let result = html
     for (const [offset, text] of changes.sort(([a], [b]) => b - a)) {
       result = result.slice(0, offset) + text + result.slice(offset)

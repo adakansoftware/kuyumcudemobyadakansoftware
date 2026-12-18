@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react'
 import Link from 'next/link'
 import { ArrowRight, Heart, Menu, Search, X } from 'lucide-react'
-import { collectionImage, products } from '@/lib/catalog'
+import { collectionImage, products, searchProducts } from '@/lib/catalog'
 import { goldProducts } from '@/lib/gold-prices'
 import { useGoldPrices } from '@/lib/use-gold-prices'
 import { useFavorites } from '@/lib/use-favorites'
@@ -113,14 +113,7 @@ export function SiteHeader() {
     return () => mobile.removeEventListener('change', resetNavigation)
   }, [])
 
-  const results = useMemo(() => {
-    const term = query.trim().replace(/\s+/g, ' ').toLocaleLowerCase('tr')
-    if (!term) return []
-    return products.filter((product) =>
-      [product.name, product.categoryLabel, product.material, product.collection, product.reference]
-        .join(' ').toLocaleLowerCase('tr').includes(term),
-    ).slice(0, 5)
-  }, [query])
+  const results = useMemo(() => searchProducts(query), [query])
 
   const setSearch = (value: string) => {
     setQuery(value)

@@ -89,4 +89,18 @@ test('route only reads the configured feed, shares a refresh and releases no ups
   assert.equal(failed.status, 502)
   assert.equal(failed.headers.get('cache-control'), 'no-store')
   assert.doesNotMatch(await failed.text(), /private|upstream/)
+
+  const nearExpiry = feed()
+  for (const code of codes) nearExpiry.market[code].updated_at = '2026-12-15 12:05:10'
+  clock.mock.mockImplementation(() => now + 2 * refreshMs)
+  upstream.mock.mockImplementation(async () => Response.json(nearExpiry))
+  const valid = await GET()
+  assert.equal(valid.status, 200)
+  assert.equal(valid.headers.get('vercel-cdn-cache-control'), 'public, s-maxage=10')
+
+  clock.mock.mockImplementation(() => now + 2 * refreshMs + 10_000)
+  const expired = await GET()
+  assert.equal(expired.status, 502)
+  assert.equal(expired.headers.get('cache-control'), 'no-store')
+  assert.equal(upstream.mock.callCount(), 3)
 })
