@@ -1,6 +1,8 @@
 import Link from 'next/link'
 import { ArrowLeft, ArrowRight, CalendarDays } from 'lucide-react'
-import { articles, corporatePages, directionsUrl } from '@/lib/catalog'
+import { articles, corporatePages, directionsUrl, storeName } from '@/lib/catalog'
+import { storeIdentity } from '@/lib/seo'
+import { siteOrigin } from '@/lib/site-origin'
 import { SiteHeader } from '@/components/site-header'
 import { BreadcrumbItem } from '@/components/seo-breadcrumbs'
 import { SiteFooter } from '@/components/collection-experience'
@@ -25,11 +27,13 @@ export function ArticlePage({ slug }: { slug: string }) {
       <BreadcrumbItem position={3}>{article.title}</BreadcrumbItem>
     </nav>
     <article itemScope itemType="https://schema.org/BlogPosting">
+      <link itemProp="mainEntityOfPage" href={new URL(`/gunluk/${article.slug}`, siteOrigin).href} />
+      <meta itemProp="inLanguage" content="tr" />
       <header>
         <span className="eyebrow" itemProp="articleSection">{article.category}</span>
         <h1 itemProp="headline">{article.title}</h1>
         <p itemProp="description">{article.excerpt}</p>
-        <span className="article-date"><CalendarDays size={14} /> İnci’den bakım ve seçim notları</span></header><figure><img src={article.image} alt={article.title} itemProp="image" /><figcaption>İNCİ KUYUMCULUK</figcaption></figure><div className="article-body">{article.body.map((paragraph) => <p key={paragraph}>{paragraph}</p>)}<aside><span className="eyebrow">YAKINDAN KEŞFEDİN</span><p>Beğendiğiniz parçaları birlikte incelemek için İpekyolu’nda buluşalım.</p><Link className="text-link" href="/butigimiz">Butiğimizi keşfedin <ArrowRight size={14} /></Link></aside></div></article><Link className="article-back" href="/gunluk"><ArrowLeft size={15} /> İnci Günlük’e dön</Link></main><SiteFooter /></>
+        <span className="article-date"><CalendarDays size={14} /> İnci’den bakım ve seçim notları</span></header><figure><img src={article.image} alt={article.title} itemProp="image" /><figcaption itemProp="publisher" itemScope itemType="https://schema.org/JewelryStore" itemID={storeIdentity}><meta itemProp="name" content={storeName} /><link itemProp="url" href={siteOrigin + '/'} />İNCİ KUYUMCULUK</figcaption></figure><div className="article-body">{article.body.map((paragraph) => <p key={paragraph}>{paragraph}</p>)}<aside><span className="eyebrow">YAKINDAN KEŞFEDİN</span><p>Beğendiğiniz parçaları birlikte incelemek için İpekyolu’nda buluşalım.</p><Link className="text-link" href="/butigimiz">Butiğimizi keşfedin <ArrowRight size={14} /></Link></aside></div></article><Link className="article-back" href="/gunluk"><ArrowLeft size={15} /> İnci Günlük’e dön</Link></main><SiteFooter /></>
 }
 
 export function CorporatePage({ slug }: { slug: string }) {

@@ -60,6 +60,7 @@ export const articles = [
 
 export const homeImage = '/vitrin/hasir-yatay.webp'
 export const craftsmanshipImage = '/vitrin/altin-kalem-isi.webp'
+export const weddingImage = '/jewelry-wedding.png'
 
 // Collection covers are editorial images, independent of individual product photos.
 const collectionImages: Record<string, string> = {
@@ -78,6 +79,15 @@ const collectionImages: Record<string, string> = {
 export function collectionImage(slug?: string) {
   return (slug && collectionImages[slug]) || collectionImages.bilezik
 }
+
+export const homeCollections = [
+  { slug: 'bileklik', name: 'Bileklik', note: 'Bileğinizde bir dokunuş', className: 'collection-tall' },
+  { slug: 'bilezik', name: 'Altın Bilezik', note: 'Her güne eşlik eden', className: 'collection-wide' },
+  { slug: 'yuzuk', name: 'Yüzük', note: 'Kendine ait bir iz', className: '' },
+  { slug: 'kolye', name: 'Kolye', note: 'Yakınınızda taşıyın', className: '' },
+  { slug: 'kupe', name: 'Küpe', note: 'Işıltının ince dokunuşu', className: '' },
+  { slug: 'alyans', name: 'Alyans', note: 'Bir ömür yan yana', className: 'collection-last' },
+]
 
 export const storeName = 'İnci Kuyumculuk'
 export const streetAddress = 'Kazımkarabekir Blv. No:15E'

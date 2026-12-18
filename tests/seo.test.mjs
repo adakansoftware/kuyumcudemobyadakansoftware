@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { registerHooks } from 'node:module'
 import { test } from 'node:test'
-import { articles, categoryLabels, products } from '../lib/catalog.ts'
+import { articles, categoryLabels, collectionImage, corporatePages, craftsmanshipImage, homeCollections, homeImage, products, weddingImage } from '../lib/catalog.ts'
 import { siteOrigin } from '../lib/site-origin.ts'
 
 // Resolve the same TypeScript imports as Next, without starting an HTTP server.
@@ -42,6 +42,23 @@ test('robots, canonicals, social cards and image sitemap entries agree on the pr
     assert.deepEqual(meta.twitter.images, meta.openGraph.images)
     const image = new URL(meta.openGraph.images[0].url)
     assert.equal(image.protocol, 'https:')
-    assert.deepEqual(images, image.origin === siteOrigin ? [image.href] : undefined)
+    if (image.origin === siteOrigin) assert.equal(images?.[0], image.href)
+    assert.equal(new Set(images).size, images?.length ?? 0)
+    for (const asset of images ?? []) assert.equal(new URL(asset).origin, siteOrigin)
   }
+})
+
+test('image sitemap includes local homepage and journal images without duplicating them', () => {
+  const entries = new Map(sitemap().map(({ url, images }) => [new URL(url).pathname, images]))
+  const absolute = source => new URL(source, siteOrigin).href
+  assert.deepEqual(entries.get('/'), [
+    homeImage,
+    ...homeCollections.map(({ slug }) => collectionImage(slug)),
+    craftsmanshipImage,
+    weddingImage,
+    corporatePages.butik.image,
+  ].map(absolute))
+  const journalImages = articles.map(({ image }) => absolute(image))
+    .filter(url => new URL(url).origin === siteOrigin)
+  assert.deepEqual(entries.get('/gunluk'), [...new Set(journalImages)])
 })

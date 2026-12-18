@@ -1,8 +1,9 @@
 import type { Metadata } from 'next'
-import { articles, categoryLabels, collectionImage, corporatePages, homeImage, products, storeName } from '@/lib/catalog'
+import { articles, categoryLabels, collectionImage, corporatePages, craftsmanshipImage, homeCollections, homeImage, products, storeName, weddingImage } from '@/lib/catalog'
 import { siteOrigin } from '@/lib/site-origin'
 
 export const collectionSlugs = [...Object.keys(categoryLabels), 'altin', 'pirlanta']
+export const storeIdentity = new URL('/#boutique', siteOrigin).href
 
 // Each indexable route has one primary image, shared by social cards and the sitemap.
 export const publicPages = new Map<string, string>([
@@ -19,6 +20,21 @@ export const publicPages = new Map<string, string>([
   ...products.map(product => [`/urun/${product.slug}`, product.image] as const),
   ...articles.map(article => [`/gunluk/${article.slug}`, article.image] as const),
 ])
+
+const supportingImages = new Map<string, string[]>([
+  ['/', [
+    ...homeCollections.map(({ slug }) => collectionImage(slug)),
+    craftsmanshipImage,
+    weddingImage,
+    corporatePages.butik.image,
+  ]],
+  ['/gunluk', articles.slice(1).map(article => article.image)],
+])
+
+export function sitemapImages(path: string, primary: string) {
+  const images = [primary, ...(supportingImages.get(path) ?? [])].map(source => new URL(source, siteOrigin))
+  return [...new Set(images.filter(image => image.origin === siteOrigin).map(image => image.href))]
+}
 
 export function pageMetadata(path: string, page: string, description: string): Metadata {
   const title = path === '/' ? `${storeName} | ${page}` : `${page} | ${storeName}`
