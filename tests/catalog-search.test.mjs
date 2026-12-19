@@ -15,6 +15,14 @@ test('each product has a unique identity, category and searchable store referenc
   }
 })
 
+test('known necklace photos stay on necklace cards at every image width', () => {
+  const necklacePhotos = ['photo-1515562141207-7a88fb7ce338', 'photo-1611652022419-a9419f74343d']
+  const mismatches = products.filter(({ category, image }) =>
+    category !== 'kolye' && necklacePhotos.some(id => image.includes(id))
+  )
+  assert.deepEqual(mismatches.map(product => product.slug), [])
+})
+
 test('catalog search matches Turkish text in either Unicode form', () => {
   const earrings = products.filter(product => product.category === 'kupe')
   assert.deepEqual(searchProducts('KÜPE'.normalize('NFD')), earrings)
