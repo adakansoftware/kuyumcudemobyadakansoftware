@@ -21,7 +21,7 @@ test('production restricts scripts, network destinations, frames and browser fea
     "default-src 'none'", "base-uri 'none'", "object-src 'none'", "frame-ancestors 'none'",
     "frame-src 'none'", "worker-src 'none'",
     "form-action 'self'", "script-src-attr 'none'", "connect-src 'self'", "font-src 'self'",
-    "img-src 'self' https://images.unsplash.com",
+    "img-src 'self'",
   ]) assert.ok(policy.includes(directive), directive)
   const scripts = policy.find((part) => part.startsWith('script-src '))
   assert.ok(scripts.includes("'self'"))

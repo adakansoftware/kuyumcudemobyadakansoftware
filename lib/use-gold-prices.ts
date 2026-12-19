@@ -1,7 +1,7 @@
 'use client'
 
 import { useEffect, useState } from 'react'
-import { goldState, isGoldPrices, refreshMs, type GoldPrices } from '@/lib/gold-prices'
+import { canReplacePrices, goldState, refreshMs, type GoldPrices } from '@/lib/gold-prices'
 
 // Navigating between pages remounts SiteHeader. Reuse the current request
 // and the last good response instead of starting another poll on every page.
@@ -18,9 +18,11 @@ async function refresh() {
     const response = await fetch('/api/altin', { signal: controller.signal, cache: 'no-store' })
     if (!response.ok) throw new Error('Gold prices unavailable')
     const data: unknown = await response.json()
-    if (!isGoldPrices(data)) throw new Error('Invalid gold prices')
     const serverTime = Date.parse(response.headers.get('date') ?? '')
-    clockOffset = Number.isFinite(serverTime) ? serverTime - Date.now() : 0
+    const now = Date.now()
+    const offset = Number.isFinite(serverTime) ? serverTime - now : clockOffset
+    if (!canReplacePrices(data, prices, now + offset)) throw new Error('Invalid or older gold prices')
+    clockOffset = offset
     prices = data
     failed = false
   } catch {
@@ -36,8 +38,16 @@ export function useGoldPrices() {
   useEffect(() => {
     let stopped = false
     let timer: number
+    let statusTimer: number
     function showPrices() {
-      setState(goldState(prices, failed, Date.now() + clockOffset))
+      window.clearTimeout(statusTimer)
+      const now = Date.now() + clockOffset
+      const current = goldState(prices, failed, now)
+      setState(current)
+      // Price validity can end between polls or while the next request is still pending.
+      if (current.nextChangeAt !== null) {
+        statusTimer = window.setTimeout(showPrices, current.nextChangeAt - now)
+      }
     }
     async function check() {
       window.clearTimeout(timer)
@@ -59,6 +69,7 @@ export function useGoldPrices() {
     return () => {
       stopped = true
       window.clearTimeout(timer)
+      window.clearTimeout(statusTimer)
       document.removeEventListener('visibilitychange', check)
       window.removeEventListener('pageshow', check)
     }

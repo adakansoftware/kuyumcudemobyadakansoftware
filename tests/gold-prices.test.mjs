@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { registerHooks } from 'node:module'
-import { goldProducts, goldState, parseGoldPrices, refreshMs } from '../lib/gold-prices.ts'
+import { canReplacePrices, goldProducts, goldState, maxQuoteAgeMs, parseGoldPrices, refreshMs } from '../lib/gold-prices.ts'
 
 const now = Date.parse('2026-12-16T12:03:00+03:00')
 const codes = ['GRAM_ALTIN', 'CEYREK_ALTIN', 'YARIM_ALTIN', 'TAM_ALTIN', 'CUMHURIYET_ALTINI', '22_AYAR']
@@ -58,6 +58,29 @@ test('show delayed quotes after two source cycles or a failed refresh and hide e
   assert.equal(goldState(data, false, data.updatedAt + 10 * refreshMs).label, 'GECİKMELİ')
   assert.equal(goldState(data, true, now).label, 'GECİKMELİ')
   assert.equal(goldState(data, true, data.updatedAt + 24 * 60 * refreshMs).prices, null)
+})
+
+test('a late or invalid response cannot replace newer valid prices', () => {
+  const current = parseGoldPrices(feed(), now)
+  const next = { ...current, updatedAt: now }
+  assert.ok(canReplacePrices(current, null, now))
+  assert.ok(canReplacePrices(next, current, now))
+  assert.ok(canReplacePrices(current, current, now))
+  assert.equal(canReplacePrices(current, next, now), false)
+  assert.equal(canReplacePrices({ ...next, quotes: [] }, current, now), false)
+  assert.equal(canReplacePrices({ ...next, updatedAt: now + refreshMs + 1 }, null, now), false)
+  assert.equal(canReplacePrices({ ...next, updatedAt: now - maxQuoteAgeMs }, null, now), false)
+})
+
+test('status changes at the quote deadlines even between polls', () => {
+  const data = parseGoldPrices(feed(), now)
+  const delayed = data.updatedAt + 10 * refreshMs
+  const expires = data.updatedAt + maxQuoteAgeMs
+  assert.equal(goldState(data, false, delayed - 1).nextChangeAt, delayed)
+  assert.equal(goldState(data, false, delayed).nextChangeAt, expires)
+  assert.equal(goldState(data, true, now).nextChangeAt, expires)
+  assert.equal(goldState(data, false, expires).nextChangeAt, null)
+  assert.equal(goldState(null, true, now).nextChangeAt, null)
 })
 
 test('route only reads the configured feed, shares a refresh and releases no upstream payload on failure', async t => {

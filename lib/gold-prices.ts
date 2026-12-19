@@ -8,6 +8,7 @@ export const goldProducts = [
 ] as const
 
 export const refreshMs = 60_000
+const delayedAfterMs = 10 * refreshMs
 export const maxQuoteAgeMs = 24 * 60 * refreshMs
 
 type Quote = {
@@ -71,10 +72,23 @@ export function parseGoldPrices(data: unknown, now: number): GoldPrices | null {
   return isGoldPrices(prices) ? prices : null
 }
 
+function isCurrent(data: GoldPrices, now: number) {
+  return data.updatedAt <= now + refreshMs && now - data.updatedAt < maxQuoteAgeMs
+}
+
+export function canReplacePrices(data: unknown, previous: GoldPrices | null, now: number): data is GoldPrices {
+  return isGoldPrices(data) && isCurrent(data, now) &&
+    (!previous || !isCurrent(previous, now) || data.updatedAt >= previous.updatedAt)
+}
+
 export function goldState(data: GoldPrices | null, failed: boolean, now: number) {
-  if (!data || now - data.updatedAt >= maxQuoteAgeMs || data.updatedAt > now + refreshMs) {
-    return { label: failed || data ? 'VERİ YOK' : 'YÜKLENİYOR', prices: null }
+  if (!data || !isCurrent(data, now)) {
+    return { label: failed || data ? 'VERİ YOK' : 'YÜKLENİYOR', prices: null, nextChangeAt: null }
   }
-  const delayed = failed || now - data.updatedAt >= 10 * refreshMs
-  return { label: delayed ? 'GECİKMELİ' : 'GÖSTERGE', prices: data }
+  const delayed = failed || now - data.updatedAt >= delayedAfterMs
+  return {
+    label: delayed ? 'GECİKMELİ' : 'GÖSTERGE',
+    prices: data,
+    nextChangeAt: data.updatedAt + (delayed ? maxQuoteAgeMs : delayedAfterMs),
+  }
 }

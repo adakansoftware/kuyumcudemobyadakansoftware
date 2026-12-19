@@ -17,7 +17,8 @@ export type Product = {
   sizes: string[]
 }
 
-const photo = (id: string, width = 1000) => `https://images.unsplash.com/${id}?auto=format&fit=crop&w=${width}&q=85`
+// Preserve the original Unsplash photo IDs and the exact width used by each gallery.
+const photo = (id: string, width = 1000) => `/catalog/${id}-${width}.avif`
 
 export const products: Product[] = [
   { id: 'NR-001', slug: 'isik-damlasi-kolye', name: 'Işık Damlası Kolye', category: 'kolye', categoryLabel: 'Kolye', collection: 'Işık', material: 'Pırlanta, altın', purity: '18 Ayar', color: 'Sarı Altın', stone: 'Doğal pırlanta', carat: '0,24 ct', weight: '3,8 g', description: 'İnce bir zincirin ucunda ışığı zarifçe yakalayan, gündüzden geceye eşlik eden bir tasarım.', image: '/catalog-necklace.png', reference: 'NR-KL-2401', sizes: [] },

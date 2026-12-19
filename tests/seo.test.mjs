@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict'
+import { statSync } from 'node:fs'
 import { registerHooks } from 'node:module'
 import { test } from 'node:test'
 import { articles, categoryLabels, collectionImage, corporatePages, craftsmanshipImage, homeCollections, homeImage, products, weddingImage } from '../lib/catalog.ts'
@@ -42,9 +43,15 @@ test('robots, canonicals, social cards and image sitemap entries agree on the pr
     assert.deepEqual(meta.twitter.images, meta.openGraph.images)
     const image = new URL(meta.openGraph.images[0].url)
     assert.equal(image.protocol, 'https:')
-    if (image.origin === siteOrigin) assert.equal(images?.[0], image.href)
+    assert.equal(image.origin, siteOrigin, page.pathname)
+    assert.equal(images?.[0], image.href)
     assert.equal(new Set(images).size, images?.length ?? 0)
-    for (const asset of images ?? []) assert.equal(new URL(asset).origin, siteOrigin)
+    for (const asset of images) {
+      const url = new URL(asset)
+      assert.equal(url.origin, siteOrigin)
+      const file = statSync(new URL(`../public${url.pathname}`, import.meta.url))
+      assert.ok(file.isFile() && file.size > 0, url.pathname)
+    }
   }
 })
 
@@ -59,6 +66,5 @@ test('image sitemap includes local homepage and journal images without duplicati
     corporatePages.butik.image,
   ].map(absolute))
   const journalImages = articles.map(({ image }) => absolute(image))
-    .filter(url => new URL(url).origin === siteOrigin)
   assert.deepEqual(entries.get('/gunluk'), [...new Set(journalImages)])
 })

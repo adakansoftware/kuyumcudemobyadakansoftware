@@ -16,7 +16,7 @@ const productionPolicy = [
   "script-src 'self' 'unsafe-inline'",
   "style-src 'self' 'unsafe-inline'",
   "font-src 'self'",
-  "img-src 'self' https://images.unsplash.com",
+  "img-src 'self'",
   "connect-src 'self'",
   "worker-src 'none'",
   "frame-src 'none'",
