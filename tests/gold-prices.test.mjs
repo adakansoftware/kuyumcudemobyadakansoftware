@@ -83,7 +83,7 @@ test('status changes at the quote deadlines even between polls', () => {
   assert.equal(goldState(null, true, now).nextChangeAt, null)
 })
 
-test('route only reads the configured feed, shares a refresh and releases no upstream payload on failure', async t => {
+async function loadRoute(t) {
   const alias = registerHooks({
     resolve(name, context, next) {
       if (name !== '@/lib/gold-prices') return next(name, context)
@@ -91,7 +91,39 @@ test('route only reads the configured feed, shares a refresh and releases no ups
     },
   })
   t.after(() => alias.deregister())
-  const { GET } = await import('../app/api/altin/route.ts')
+  // Keep the route's minute-long cache isolated between tests.
+  const { GET } = await import(`../app/api/altin/route.ts?test=${encodeURIComponent(t.name)}`)
+  return GET
+}
+
+test('route refuses invalid responses and recovers at the next refresh', async t => {
+  const GET = await loadRoute(t)
+  let time = now
+  t.mock.method(Date, 'now', () => time)
+  const upstream = t.mock.method(globalThis, 'fetch')
+  const badResponses = [
+    () => new Response(JSON.stringify(feed()), { headers: { 'Content-Type': 'text/html' } }),
+    () => new Response('{"success":', { headers: { 'Content-Type': 'application/json' } }),
+    () => Response.json({ ...feed(), padding: 'x'.repeat(256 * 1024) }),
+    () => { throw new Error('upstream timeout') },
+  ]
+  for (const reply of badResponses) {
+    upstream.mock.mockImplementation(async () => reply())
+    const response = await GET()
+    assert.equal(response.status, 502)
+    assert.equal(response.headers.get('cache-control'), 'no-store')
+    assert.equal(response.headers.has('vercel-cdn-cache-control'), false)
+    assert.deepEqual(await response.json(), { error: 'Fiyatlar alınamadı.' })
+    time += refreshMs
+  }
+  upstream.mock.mockImplementation(async () => Response.json(feed()))
+  const recovered = await GET()
+  assert.equal(recovered.status, 200)
+  assert.deepEqual(await recovered.json(), parseGoldPrices(feed(), time))
+})
+
+test('route only reads the configured feed, shares a refresh and releases no upstream payload on failure', async t => {
+  const GET = await loadRoute(t)
   const clock = t.mock.method(Date, 'now', () => now)
   const upstream = t.mock.method(globalThis, 'fetch', async () => Response.json(feed()))
   const responses = await Promise.all([GET(), GET(), GET()])

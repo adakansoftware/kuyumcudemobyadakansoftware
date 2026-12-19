@@ -1,11 +1,45 @@
-"""Run against a local production build with python -B -m unittest discover -s tests/browser."""
+"""Run with python -B -m unittest discover -s tests/browser against a local production build.
+
+Set STOREFRONT_STRICT=1 to fail on unresolved editorial findings as well as broken behavior.
+"""
 
 import os
+import re
 import unittest
+from collections import defaultdict
+from urllib.parse import parse_qs, urlsplit
+from xml.etree import ElementTree
 
 from playwright.sync_api import expect, sync_playwright
 
 BASE_URL = os.environ.get("BASE_URL", "http://127.0.0.1:38147").rstrip("/")
+
+
+def photo_source(path):
+    # Only the size suffix of the imported photo IDs denotes a rendition.
+    return re.sub(r"^(/catalog/photo-\d+-[a-f0-9]+)-\d+\.avif$", r"\1", path)
+
+
+def gallery_findings(galleries):
+    covers = defaultdict(list)
+    for ref, images in galleries.items():
+        covers[photo_source(images[0])].append(ref)
+    groups = [", ".join(refs) for refs in covers.values() if len(refs) > 1]
+    if groups:
+        yield (f"{len(galleries)} üründe {len(covers)} kaynak fotoğraf var. "
+               "Ortak gruplar — " + " | ".join(groups))
+
+    shared, repeated = [], 0
+    for ref, images in galleries.items():
+        for path in images[1:]:
+            source = photo_source(path)
+            if source in covers:
+                shared.append(ref)
+            if source == photo_source(images[0]):
+                repeated += 1
+    if shared:
+        yield (f"{len(set(shared))} galeride {len(shared)} ek kare ana fotoğraflardan geliyor. "
+               f"{repeated} kare ürünün kendi ana fotoğrafının başka boyutu.")
 
 
 def local_requests(route):
@@ -43,6 +77,94 @@ class Storefront(unittest.TestCase):
         # A failed price request must leave the hydrated storefront usable.
         expect(page.locator(".gold-market i")).to_have_text("VERİ YOK")
         return page
+
+    def report(self, findings):
+        if not findings:
+            return
+        if os.environ.get("STOREFRONT_STRICT") == "1":
+            self.fail("\n".join(findings))
+        for finding in findings:
+            print(f"::warning::{finding}")
+
+    def test_public_links_and_store_details(self):
+        page = self.visit("/iletisim")
+        footer = page.locator(".footer-bottom")
+        findings = []
+        targets = set()
+        for label in ("Gizlilik", "Yasal bilgiler"):
+            href = footer.get_by_role("link", name=label, exact=True).get_attribute("href")
+            self.assertRegex(href, r"^/[^/]", label)
+            response = page.request.get(href, max_redirects=0)
+            self.assertEqual(response.status, 200, href)
+            targets.add(urlsplit(href).path)
+        if "/sss" in targets or len(targets) < 2:
+            findings.append("Gizlilik ve yasal bilgiler için ayrı sayfalar bulunamadı. " + ", ".join(sorted(targets)))
+
+        links = [urlsplit(url) for url in page.locator("main a, footer a").evaluate_all("els => els.map(a => a.href)")]
+        directions = [link for link in links if link.hostname == "www.google.com" and link.path == "/maps/dir/"]
+        self.assertTrue(directions, "Yol tarifi bağlantısı eksik")
+        for target in directions:
+            self.assertEqual(target.scheme, "https")
+            self.assertEqual(parse_qs(target.query).get("destination"),
+                             ["Kazımkarabekir Blv. No:15E, İpekyolu, Van, Türkiye"])
+        hosts = {link.hostname for link in links}
+        contacts = {
+            "Telefon": any(link.scheme == "tel" and link.path for link in links),
+            "WhatsApp": hosts.intersection({"wa.me", "api.whatsapp.com", "web.whatsapp.com"}),
+            "Instagram": hosts.intersection({"instagram.com", "www.instagram.com"}),
+        }
+        missing = [name for name, present in contacts.items() if not present]
+        if missing:
+            findings.append("Eksik iletişim bağlantıları — " + ", ".join(missing))
+        self.report(findings)
+
+    def test_sitemap_and_product_galleries(self):
+        page = self.visit("/")
+        origin = page.locator('link[rel="canonical"]').get_attribute("href").rstrip("/")
+        self.assertEqual(urlsplit(origin).scheme, "https")
+        robots = page.request.get("/robots.txt")
+        self.assertEqual(robots.status, 200)
+        self.assertIn(f"Sitemap: {origin}/sitemap.xml", robots.text().splitlines())
+        sitemap = page.request.get("/sitemap.xml")
+        self.assertEqual(sitemap.status, 200)
+        root = ElementTree.fromstring(sitemap.body())
+        paths = set()
+        galleries = {}
+        findings = []
+        for entry in root.findall("{*}url"):
+            url = entry.findtext("{*}loc")
+            self.assertTrue(url.startswith(origin + "/"), url)
+            path = urlsplit(url).path
+            self.assertNotIn(path, paths)
+            paths.add(path)
+            if not path.startswith("/urun/"):
+                continue
+            with self.subTest(product=path):
+                self.assertEqual(page.goto(path).status, 200)
+                expect(page.locator('link[rel="canonical"]')).to_have_attribute("href", url)
+                ref = page.locator(".detail-copy .eyebrow").inner_text().split(" · ")[0]
+                self.assertNotIn(ref, galleries)
+                gallery = page.locator(".detail-gallery")
+                main = gallery.locator(".detail-main-image img").get_attribute("src")
+                self.assertTrue(main.startswith("/") and not main.startswith("//"))
+                expect(page.locator('meta[property="og:image"]')).to_have_attribute("content", origin + main)
+                self.assertEqual(entry.findtext("{*}image/{*}loc"), origin + main)
+                thumbs = gallery.locator(".detail-thumbnails button")
+                images = thumbs.locator("img").evaluate_all("els => els.map(i => i.getAttribute('src'))")
+                self.assertTrue(images)
+                self.assertEqual(images[0], main)
+                self.assertEqual(len(images), len(set(images)))
+                expect(thumbs.first).to_have_attribute("aria-pressed", "true")
+                expect(gallery.locator(".detail-photo-count")).to_have_text(f"01 / {len(images):02d}")
+                gallery.locator("img").evaluate_all("els => Promise.all(els.map(img => img.decode()))")
+                galleries[ref] = images
+
+        self.assertTrue(galleries)
+        self.assertNotIn("/favoriler", paths)
+        if urlsplit(origin).hostname.endswith(".vercel.app"):
+            findings.append(f"Canonical adres hâlâ Vercel alan adını kullanıyor. {origin}")
+        findings.extend(gallery_findings(galleries))
+        self.report(findings)
 
     def test_mobile_gold_showcase_and_favorites(self):
         page = self.visit("/", mobile=True)
@@ -110,23 +232,50 @@ class Storefront(unittest.TestCase):
         page.get_by_role("button", name="Tümünü temizle").click()
         expect(count).to_have_text(before)
 
-    def test_gold_does_not_regress_or_outlive_its_deadline(self):
-        page = self.visit("/")
+    def price_sequence(self, replies, *, mobile=False):
+        """Each response contains a timestamp offset from the frozen clock and a gram sell price."""
+        page = self.visit("/", mobile=mobile)
         page.clock.install(time="2026-01-02T11:59:00Z")
         page.clock.pause_at("2026-01-02T12:00:00Z")
-        # The first quote has 90 seconds left. A stale replica responds on the next poll.
-        timestamp = page.evaluate("Date.now()") - 86_400_000 + 90_000
-        replies = iter([(timestamp, 101), (timestamp - 2000, 102)])
+        now = page.evaluate("Date.now()")
+        responses = iter(replies)
 
         def quote(route):
-            updated, sell = next(replies)
+            offset, sell = next(responses)
             route.fulfill(json={
-                "updatedAt": updated,
-                "quotes": [{"buy": 100, "sell": sell, "change": 0}] * 6,
+                "updatedAt": now + offset,
+                "quotes": [{"buy": 100 + i, "sell": sell + i, "change": 0} for i in range(6)],
             })
 
         page.route("**/api/altin", quote)
         page.reload()
+        return page
+
+    def test_gold_refresh_and_delayed_status_between_polls(self):
+        # A 9m30s old quote must become delayed 30 seconds before the next poll.
+        page = self.price_sequence([(-570_000, 101), (60_000, 111)], mobile=True)
+        label = page.locator(".gold-market i")
+        expect(label).to_have_text("GÖSTERGE")
+        page.locator(".gold-market-toggle").press("Enter")
+        rows = page.locator(".gold-table-row")
+        expect(rows.locator("span:first-child")).to_have_text([
+            "Gram Altın", "Çeyrek Altın", "Yarım Altın", "Tam Altın", "Cumhuriyet Altını", "22 Ayar Bilezik",
+        ])
+        expect(rows.locator("span:nth-child(2)")).to_have_text([f"{100 + i},00 ₺" for i in range(6)])
+        expect(rows.locator("span:nth-child(3)")).to_have_text([f"{101 + i},00 ₺" for i in range(6)])
+        page.clock.fast_forward(29_999)
+        expect(label).to_have_text("GÖSTERGE")
+        page.clock.fast_forward(1)
+        expect(label).to_have_text("GECİKMELİ")
+        page.clock.fast_forward(30_000)
+        expect(page.locator(".gold-market-sample b")).to_have_text("111,00 ₺")
+        expect(label).to_have_text("GÖSTERGE")
+        expect(rows.locator("span:nth-child(3)")).to_have_text([f"{111 + i},00 ₺" for i in range(6)])
+
+    def test_gold_does_not_regress_or_outlive_its_deadline(self):
+        # The first quote has 90 seconds left. A stale replica responds on the next poll.
+        offset = -86_400_000 + 90_000
+        page = self.price_sequence([(offset, 101), (offset - 2000, 102)])
         value = page.locator(".gold-market-sample b")
         expect(value).to_contain_text("101,00")
         with page.expect_response(BASE_URL + "/api/altin"):

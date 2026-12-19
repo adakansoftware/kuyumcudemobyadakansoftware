@@ -1,6 +1,19 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { products, searchProducts } from '../lib/catalog.ts'
+import { categoryLabels, products, searchProducts } from '../lib/catalog.ts'
+
+test('each product has a unique identity, category and searchable store reference', () => {
+  for (const field of ['id', 'slug', 'reference']) {
+    const values = products.map(product => product[field])
+    assert.ok(values.every(value => value?.trim()), field)
+    assert.equal(new Set(values).size, products.length, field)
+  }
+  for (const product of products) {
+    assert.ok(Object.hasOwn(categoryLabels, product.category), product.reference)
+    assert.match(product.slug, /^[a-z0-9]+(?:-[a-z0-9]+)*$/)
+    assert.deepEqual(searchProducts(product.reference), [product], product.reference)
+  }
+})
 
 test('catalog search matches Turkish text in either Unicode form', () => {
   const earrings = products.filter(product => product.category === 'kupe')
