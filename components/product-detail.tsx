@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState, type Dispatch, type SetStateAction, type TouchEvent } from 'react'
 import Link from 'next/link'
 import { ArrowLeft, ArrowRight, Heart, Maximize2, MessageCircle, X } from 'lucide-react'
-import { products, type Product } from '@/lib/catalog'
+import { illustrativeModelLabel, products, type Product } from '@/lib/catalog'
 import { SiteHeader } from '@/components/site-header'
 import { BreadcrumbItem } from '@/components/seo-breadcrumbs'
 import { SiteFooter } from '@/components/collection-experience'
@@ -34,8 +34,8 @@ export function ProductDetail({ slug }: { slug: string }) {
   if (!product) return <ProductNotFound />
 
   const collectionHref = `/koleksiyonlar/${product.category}`
-  const alternatives = products
-    .filter((item) => item.category === product.category && item.id !== product.id)
+  const alternatives = product.illustrative ? [] : products
+    .filter((item) => !item.illustrative && item.category === product.category && item.id !== product.id)
     .map((item) => item.image)
   const galleryImages = Array.from(new Set([product.image, ...alternatives])).slice(0, 4)
   const currentImage = galleryImages[activeImage] || product.image
@@ -167,8 +167,8 @@ function ProductInfo({ product }: { product: Product }) {
       <h1>{product.name}</h1>
       <p className="detail-intro">{product.description}</p>
       <div className="detail-spec-summary">
-        <span>{product.purity} {product.color.toLocaleLowerCase('tr')}</span>
-        <span>{product.material}</span>
+        <span>{product.illustrative ? illustrativeModelLabel : `${product.purity} ${product.color.toLocaleLowerCase('tr')}`}</span>
+        <span>{product.illustrative ? product.color : product.material}</span>
       </div>
       {product.sizes.length > 0 && (
         <fieldset className="size-picker">
@@ -207,15 +207,16 @@ function ProductInfo({ product }: { product: Product }) {
           <summary>Ürün özellikleri <span>+</span></summary>
           <dl>
             <div><dt>Materyal</dt><dd>{product.material}</dd></div>
-            <div><dt>Altın ayarı</dt><dd>{product.purity}</dd></div>
+            {!product.illustrative && <div><dt>Altın ayarı</dt><dd>{product.purity}</dd></div>}
             <div><dt>Altın rengi</dt><dd>{product.color}</dd></div>
             <div><dt>Taş bilgisi</dt><dd>{product.stone}{product.carat !== '—' ? ` · ${product.carat}` : ''}</dd></div>
-            <div><dt>Ağırlık</dt><dd>{product.weight}</dd></div>
+            {!product.illustrative && <div><dt>Ağırlık</dt><dd>{product.weight}</dd></div>}
           </dl>
+          {product.illustrative && <p>Görsel temsilidir. Güncel modeller hakkında bilgi için mağazamızla iletişime geçebilirsiniz.</p>}
         </details>
         <details>
           <summary>Tasarım hikâyesi <span>+</span></summary>
-          <p>{product.description} Her parça, İnci’nin ölçülü ve zamansız tasarım yaklaşımıyla seçildi.</p>
+          <p>{product.description}{!product.illustrative && ' Her parça, İnci’nin ölçülü ve zamansız tasarım yaklaşımıyla seçildi.'}</p>
         </details>
         <details>
           <summary>Bakım ve teslim <span>+</span></summary>
@@ -234,7 +235,7 @@ function ProductLinks({ items }: { items: Product[] }) {
         <Link href={`/urun/${item.slug}`} key={item.id}>
           <img src={item.image} alt={item.name} loading="lazy" />
           <span>{item.name}</span>
-          <small>{item.purity} · {item.categoryLabel}</small>
+          <small>{item.illustrative ? illustrativeModelLabel : item.purity} · {item.categoryLabel}</small>
         </Link>
       ))}
     </div>
@@ -243,7 +244,7 @@ function ProductLinks({ items }: { items: Product[] }) {
 
 function RelatedProducts({ product, collectionHref }: { product: Product; collectionHref: string }) {
   const related = products
-    .filter((item) => item.id !== product.id && (item.category === product.category || item.collection === product.collection))
+    .filter((item) => item.id !== product.id && (item.category === product.category || (!product.illustrative && item.collection === product.collection)))
     .slice(0, 4)
   if (!related.length) return null
 
@@ -312,7 +313,7 @@ export function FavoritesPage() {
                 </button>
                 <Link href={`/urun/${product.slug}`} className="favorites-info">
                   <span>{product.name}</span>
-                  <small>{product.purity} · {product.categoryLabel}</small>
+                  <small>{product.illustrative ? illustrativeModelLabel : product.purity} · {product.categoryLabel}</small>
                 </Link>
               </article>
             ))}

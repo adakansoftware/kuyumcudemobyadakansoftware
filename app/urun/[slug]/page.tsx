@@ -14,6 +14,11 @@ export async function generateMetadata({ params }: ProductPageProps): Promise<Me
   const { slug } = await params
   const product = products.find((item) => item.slug === slug)
   if (!product) notFound()
+  if (product.illustrative) return pageMetadata(
+    `/urun/${product.slug}`,
+    product.name,
+    `${product.description} Görsel temsilidir. Güncel modeller için İnci Kuyumculuk ile iletişime geçin.`,
+  )
   const gold = `${product.purity} ${product.color}`
   const details = [gold.toLocaleLowerCase('tr-TR')]
   if (product.stone !== 'Taşsız') {

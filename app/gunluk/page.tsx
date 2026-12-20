@@ -3,6 +3,6 @@ import { JournalPage } from '@/components/editorial-page'
 export const metadata = pageMetadata(
   '/gunluk',
   'Günlük ve Mücevher Rehberleri',
-  'Pırlanta seçiminden yüzük ölçüsüne, alyanslardan mücevher bakımına kadar İnci Kuyumculuk’un rehberlerini okuyun.',
+  'Altın ayarları, pırlanta yüzük seçimi, alyans ve mücevher bakımı üzerine İnci Kuyumculuk’un rehberlerini okuyun.',
 )
 export default function Page() { return <JournalPage /> }

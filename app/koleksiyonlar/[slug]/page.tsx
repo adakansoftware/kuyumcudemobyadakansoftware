@@ -10,12 +10,12 @@ const collections: Record<string, [string, string]> = {
     'Tektaş, beştaş ve ince altın yüzükleri keşfedin. İnci Kuyumculuk’un yüzük koleksiyonunda taş, karat ve ölçü seçeneklerini karşılaştırın.',
   ],
   kolye: [
-    'Altın ve Pırlanta Kolye Modelleri',
-    'Sarı, beyaz ve rose altın üzerine pırlanta kolyeleri inceleyin. İnci Kuyumculuk’un kolye modellerinde altın ayarını ve taş ağırlığını karşılaştırın.',
+    'Altın Kolye ve Zincir Seçkisi',
+    'İnci Kuyumculuk’un temsili taşsız altın kolye ve zincir modellerini inceleyin. Güncel seçki için İpekyolu, Van’daki mağazamıza ulaşın.',
   ],
   kupe: [
-    'Altın, İnci ve Pırlanta Küpeler',
-    'Halka küpelerden tatlı su incili ve pırlantalı tasarımlara kadar İnci Kuyumculuk’un küpe seçkisinde altın tonlarını ve taşları inceleyin.',
+    'Altın Halka ve İnci Küpe Modelleri',
+    'İnci Kuyumculuk’un altın halka, geometrik ve tatlı su incili küpelerini inceleyin. Sarı altın ve rose altın modellerini keşfedin.',
   ],
   bileklik: [
     'Rose Altın ve İnci Bileklikler',
@@ -39,7 +39,7 @@ const collections: Record<string, [string, string]> = {
   ],
   altin: [
     '14, 18 ve 22 Ayar Altın Takılar',
-    'İnci Kuyumculuk’un altın takılarını ayara ve renge göre inceleyin. Sarı, beyaz ve rose altın yüzük, bilezik, kolye ve küpe çeşitlerini karşılaştırın.',
+    'İnci Kuyumculuk’un altın takılarını ayara ve renge göre inceleyin. Sarı, beyaz ve rose altın yüzük, bilezik, alyans ve küpeleri karşılaştırın.',
   ],
   pirlanta: [
     'Pırlanta Yüzük, Tektaş ve Beştaş',

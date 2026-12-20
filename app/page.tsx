@@ -9,8 +9,8 @@ import { SiteFooter } from '@/components/collection-experience'
 
 export const metadata = pageMetadata(
   '/',
-  'Van’da Altın, Pırlanta ve Alyans',
-  'İnci Kuyumculuk’un altın, pırlanta ve alyans koleksiyonlarını keşfedin. Beğendiğiniz parçaları Van’ın İpekyolu ilçesindeki mağazamızda yakından inceleyin.',
+  'Van’da Altın Takı ve Alyans',
+  'İnci Kuyumculuk’un altın takı ve alyans seçkisini, pırlantalı yüzük modellerini keşfedin. Van’ın İpekyolu ilçesindeki mağazamızı ziyaret edin.',
 )
 
 export default function Home() {
@@ -29,7 +29,7 @@ export default function Home() {
         </picture>
         <div className="hero-shade" />
         <div className="hero-copy"><span className="eyebrow light">İNCİ KUYUMCULUK</span><h1>Zamana meydan<br />okuyan <em>zarafet.</em></h1><p>Her detayında ustalık, her parçasında<br className="desktop-break" /> unutulmaz bir hikâye.</p><a className="button button-light" href="#collections">Koleksiyonları keşfet <ArrowRight size={15} /></a></div>
-        <div className="hero-bottom"><span>ALTIN · PIRLANTA · ALYANS</span><a href="#collections">AŞAĞI KEŞFEDİN <ArrowDown size={13} /></a><span>İPEKYOLU · VAN</span></div>
+        <div className="hero-bottom"><span>ALTIN · BİLEZİK · ALYANS</span><a href="#collections">AŞAĞI KEŞFEDİN <ArrowDown size={13} /></a><span>İPEKYOLU · VAN</span></div>
       </section>
 
       <section className="intro section-pad"><span className="eyebrow">İNCİ’NİN DÜNYASI</span><h2>Güzellik, incelikte<br />saklıdır<span>.</span></h2><p>Altının sıcaklığı, taşın ışığı ve usta ellerin dokunuşu.<br className="desktop-break" /> Her parça, sizin hikâyenize eşlik etsin diye.</p></section>

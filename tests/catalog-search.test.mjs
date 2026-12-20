@@ -23,10 +23,30 @@ test('known necklace photos stay on necklace cards at every image width', () => 
   assert.deepEqual(mismatches.map(product => product.slug), [])
 })
 
+test('diamond products are rings throughout the catalog and search', () => {
+  const diamonds = products.filter(product => product.stone === 'Doğal pırlanta')
+  assert.ok(diamonds.length > 0)
+  assert.ok(diamonds.every(product => product.category === 'yuzuk'))
+  assert.deepEqual(searchProducts('pırlanta'), diamonds.slice(0, 5))
+})
+
+test('gold showcase models have their own images and no unverified measurements', () => {
+  const models = products.filter(product => product.illustrative)
+  assert.deepEqual(models.map(product => product.category).sort(), ['kolye', 'kolye', 'kolye', 'kolye', 'kupe'])
+  assert.equal(new Set(models.map(product => product.image)).size, models.length)
+  for (const product of models) {
+    assert.equal(product.color, 'Sarı Altın')
+    assert.equal(product.stone, 'Taşsız')
+    assert.equal(product.purity, undefined)
+    assert.equal(product.weight, undefined)
+    assert.deepEqual(product.sizes, [])
+  }
+})
+
 test('catalog search matches Turkish text in either Unicode form', () => {
   const earrings = products.filter(product => product.category === 'kupe')
   assert.deepEqual(searchProducts('KÜPE'.normalize('NFD')), earrings)
-  assert.deepEqual(searchProducts('  IŞIK   DAMLASI  '), [products[0]])
+  assert.deepEqual(searchProducts('  SONSUZLUK   YÜZÜĞÜ  ').map(product => product.slug), ['sonsuzluk-yuzugu'])
 })
 
 test('catalog search keeps the first five in catalog order and accepts references', () => {

@@ -232,6 +232,37 @@ class Storefront(unittest.TestCase):
         page.get_by_role("button", name="Tümünü temizle").click()
         expect(count).to_have_text(before)
 
+    def test_diamonds_stay_with_rings_and_gold_models_are_illustrative(self):
+        page = self.visit("/koleksiyonlar/pirlanta")
+        cards = page.locator(".catalog-product-meta")
+        expect(cards).to_have_count(4)
+        for card in cards.all():
+            expect(card).to_contain_text("Doğal pırlanta")
+        expect(page.locator(".catalog-hero-image img")).to_have_attribute("src", "/catalog-diamond-ring.png")
+
+        self.assertEqual(page.goto("/koleksiyonlar/kolye").status, 200)
+        expect(page.locator(".catalog-product")).to_have_count(4)
+        expect(page.locator(".catalog-hero-image img")).to_have_attribute("src", "/vitrin/sade-altin-zincir.webp")
+        expect(page.locator(".catalog-product-detail")).to_have_text(["Sarı Altın · Temsili model"] * 4)
+        page.get_by_role("button", name="Hızlı incele: Sade Altın Zincir Kolye").click()
+        quick = page.get_by_role("dialog")
+        expect(quick).to_contain_text("Temsili model")
+        expect(quick.get_by_text("Ağırlık", exact=True)).to_have_count(0)
+        quick.get_by_role("link", name="Ürün detayını incele").click()
+        expect(page.locator(".detail-copy")).to_contain_text("Görsel temsilidir")
+        expect(page.locator(".detail-copy").get_by_text("Altın ayarı", exact=True)).to_have_count(0)
+        expect(page.locator(".detail-photo-count")).to_have_text("01 / 01")
+
+        self.assertEqual(page.goto("/urun/ince-altin-halka-kupe").status, 200)
+        expect(page.locator(".detail-main-image img")).to_have_attribute("src", "/catalog/ince-altin-halka-kupe.webp")
+        expect(page.locator(".detail-copy")).to_contain_text("Temsili model")
+
+        sitemap = page.request.get("/sitemap.xml").text()
+        for slug in ("isik-damlasi-kolye", "ay-isigi-kolye", "sabah-isigi-kolye", "damla-pirlanta-kolye", "yildiz-tozu-kupe"):
+            path = f"/urun/{slug}"
+            self.assertNotIn(path, sitemap)
+            self.assertEqual(page.request.get(path).status, 404)
+
     def price_sequence(self, replies, *, mobile=False):
         """Each response contains a timestamp offset from the frozen clock and a gram sell price."""
         page = self.visit("/", mobile=mobile)
