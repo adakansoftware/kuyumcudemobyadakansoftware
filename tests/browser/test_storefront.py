@@ -241,9 +241,9 @@ class Storefront(unittest.TestCase):
         expect(page.locator(".catalog-hero-image img")).to_have_attribute("src", "/catalog-diamond-ring.png")
 
         self.assertEqual(page.goto("/koleksiyonlar/kolye").status, 200)
-        expect(page.locator(".catalog-product")).to_have_count(5)
+        expect(page.locator(".catalog-product")).to_have_count(4)
         expect(page.locator(".catalog-hero-image img")).to_have_attribute("src", "/vitrin/sade-altin-zincir.webp")
-        expect(page.locator(".catalog-product-detail")).to_have_text(["Sarı Altın · Temsili model"] * 5)
+        expect(page.locator(".catalog-product-detail")).to_have_text(["Sarı Altın · Temsili model"] * 4)
         page.get_by_role("button", name="Hızlı incele: Sade Altın Zincir Kolye").click()
         quick = page.get_by_role("dialog")
         expect(quick).to_contain_text("Temsili model")

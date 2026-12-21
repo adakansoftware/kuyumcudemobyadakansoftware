@@ -34,9 +34,13 @@ test('diamond products are rings throughout the catalog and search', () => {
 test('gold showcase models have their own images and no unverified measurements', () => {
   const models = products.filter(product => product.illustrative)
   const showcase = models.filter(product => product.collection === 'Vitrin')
-  assert.deepEqual(showcase.map(product => product.category).sort(), ['kolye', 'kolye', 'kolye', 'kolye', 'kupe'])
+  assert.deepEqual(showcase.map(product => product.category).sort(), [
+    'alyans', 'bileklik', 'bilezik', 'kolye', 'kolye', 'kolye', 'kolye', 'kupe',
+  ])
   assert.equal(new Set(models.map(product => product.image)).size, models.length)
   for (const product of models) {
+    assert.ok(existsSync(new URL(`../public${product.image}`, import.meta.url)), product.image)
+    assert.deepEqual(searchProducts(product.name), [product], product.slug)
     assert.equal(product.color, 'Sarı Altın')
     assert.equal(product.stone, 'Taşsız')
     assert.equal(product.purity, undefined)
@@ -45,15 +49,11 @@ test('gold showcase models have their own images and no unverified measurements'
   }
 })
 
-test('Van models have local images and can be found by collection', () => {
+test('Van models can be found by collection', () => {
   const models = products.filter(product => product.collection === 'Van Esintisi')
-  assert.deepEqual(models.map(product => product.category).sort(), ['bileklik', 'bilezik', 'kelepce', 'kolye', 'kupe', 'yuzuk'])
-  assert.deepEqual(searchProducts('Van Esintisi'), models.slice(0, 5))
-  for (const product of models) {
-    assert.equal(product.illustrative, true, product.slug)
-    assert.deepEqual(searchProducts(product.name), [product], product.slug)
-    assert.ok(existsSync(new URL(`../public${product.image}`, import.meta.url)), product.image)
-  }
+  assert.deepEqual(models.map(product => product.category).sort(), ['bileklik', 'bilezik', 'kupe'])
+  assert.deepEqual(searchProducts('Van Esintisi'), models)
+  assert.ok(models.every(product => product.illustrative))
 })
 
 test('catalog search matches Turkish text in either Unicode form', () => {
