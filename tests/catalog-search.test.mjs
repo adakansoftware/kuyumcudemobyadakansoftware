@@ -47,10 +47,11 @@ test('gold showcase models have their own images and no unverified measurements'
 
 test('Van models have local images and can be found by collection', () => {
   const models = products.filter(product => product.collection === 'Van Esintisi')
-  assert.deepEqual(models.map(product => product.category).sort(), ['bileklik', 'bilezik', 'kupe'])
-  assert.deepEqual(searchProducts('Van Esintisi'), models)
+  assert.deepEqual(models.map(product => product.category).sort(), ['bileklik', 'bilezik', 'kelepce', 'kolye', 'kupe', 'yuzuk'])
+  assert.deepEqual(searchProducts('Van Esintisi'), models.slice(0, 5))
   for (const product of models) {
     assert.equal(product.illustrative, true, product.slug)
+    assert.deepEqual(searchProducts(product.name), [product], product.slug)
     assert.ok(existsSync(new URL(`../public${product.image}`, import.meta.url)), product.image)
   }
 })
