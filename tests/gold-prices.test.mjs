@@ -92,12 +92,23 @@ async function loadRoute(t) {
   })
   t.after(() => alias.deregister())
   // Keep the route's minute-long cache isolated between tests.
-  const { GET } = await import(`../app/api/altin/route.ts?test=${encodeURIComponent(t.name)}`)
-  return GET
+  return import(`../app/api/altin/route.ts?test=${encodeURIComponent(t.name)}`)
 }
 
+test('HEAD returns metadata without fetching the price feed', async t => {
+  const { HEAD } = await loadRoute(t)
+  const upstream = t.mock.method(globalThis, 'fetch')
+  const response = HEAD()
+  assert.equal(response.status, 200)
+  assert.equal(response.body, null)
+  assert.equal(response.headers.get('content-type'), 'application/json')
+  assert.equal(response.headers.get('cache-control'), 'no-store')
+  assert.equal(response.headers.get('x-robots-tag'), 'noindex')
+  assert.equal(upstream.mock.callCount(), 0)
+})
+
 test('route refuses invalid responses and recovers at the next refresh', async t => {
-  const GET = await loadRoute(t)
+  const { GET } = await loadRoute(t)
   let time = now
   t.mock.method(Date, 'now', () => time)
   const upstream = t.mock.method(globalThis, 'fetch')
@@ -123,7 +134,7 @@ test('route refuses invalid responses and recovers at the next refresh', async t
 })
 
 test('route only reads the configured feed, shares a refresh and releases no upstream payload on failure', async t => {
-  const GET = await loadRoute(t)
+  const { GET } = await loadRoute(t)
   const clock = t.mock.method(Date, 'now', () => now)
   const upstream = t.mock.method(globalThis, 'fetch', async () => Response.json(feed()))
   const responses = await Promise.all([GET(), GET(), GET()])

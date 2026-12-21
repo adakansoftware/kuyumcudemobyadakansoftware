@@ -4,6 +4,7 @@ export const dynamic = 'force-dynamic'
 
 const source = 'https://kuyumcuodasi.com/api/live-data'
 const maxBytes = 256 * 1024
+const uncachedHeaders = { 'X-Robots-Tag': 'noindex', 'Cache-Control': 'no-store' }
 
 async function readPrices(): Promise<GoldPrices | null> {
   const response = await fetch(source, {
@@ -39,6 +40,12 @@ async function readPrices(): Promise<GoldPrices | null> {
 let pending: Promise<GoldPrices | null> | undefined
 let expiresAt = 0
 
+export function HEAD() {
+  return new Response(null, {
+    headers: { ...uncachedHeaders, 'Content-Type': 'application/json' },
+  })
+}
+
 export async function GET() {
   if (!pending || Date.now() >= expiresAt) {
     expiresAt = Date.now() + refreshMs
@@ -46,7 +53,7 @@ export async function GET() {
   }
   const prices = await pending
   const now = Date.now()
-  const headers = new Headers({ 'X-Robots-Tag': 'noindex', 'Cache-Control': 'no-store' })
+  const headers = new Headers(uncachedHeaders)
   if (!prices || now - prices.updatedAt >= maxQuoteAgeMs) {
     return Response.json({ error: 'Fiyatlar alınamadı.' }, { status: 502, headers })
   }
