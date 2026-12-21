@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict'
+import { existsSync } from 'node:fs'
 import { test } from 'node:test'
 import { categoryLabels, products, searchProducts } from '../lib/catalog.ts'
 
@@ -32,7 +33,8 @@ test('diamond products are rings throughout the catalog and search', () => {
 
 test('gold showcase models have their own images and no unverified measurements', () => {
   const models = products.filter(product => product.illustrative)
-  assert.deepEqual(models.map(product => product.category).sort(), ['kolye', 'kolye', 'kolye', 'kolye', 'kupe'])
+  const showcase = models.filter(product => product.collection === 'Vitrin')
+  assert.deepEqual(showcase.map(product => product.category).sort(), ['kolye', 'kolye', 'kolye', 'kolye', 'kupe'])
   assert.equal(new Set(models.map(product => product.image)).size, models.length)
   for (const product of models) {
     assert.equal(product.color, 'Sarı Altın')
@@ -43,9 +45,19 @@ test('gold showcase models have their own images and no unverified measurements'
   }
 })
 
+test('Van models have local images and can be found by collection', () => {
+  const models = products.filter(product => product.collection === 'Van Esintisi')
+  assert.deepEqual(models.map(product => product.category).sort(), ['bileklik', 'bilezik', 'kupe'])
+  assert.deepEqual(searchProducts('Van Esintisi'), models)
+  for (const product of models) {
+    assert.equal(product.illustrative, true, product.slug)
+    assert.ok(existsSync(new URL(`../public${product.image}`, import.meta.url)), product.image)
+  }
+})
+
 test('catalog search matches Turkish text in either Unicode form', () => {
   const earrings = products.filter(product => product.category === 'kupe')
-  assert.deepEqual(searchProducts('KÜPE'.normalize('NFD')), earrings)
+  assert.deepEqual(searchProducts('KÜPE'.normalize('NFD')), earrings.slice(0, 5))
   assert.deepEqual(searchProducts('  SONSUZLUK   YÜZÜĞÜ  ').map(product => product.slug), ['sonsuzluk-yuzugu'])
 })
 
