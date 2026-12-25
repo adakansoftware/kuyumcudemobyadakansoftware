@@ -193,7 +193,7 @@ export const streetAddress = 'Kazımkarabekir Blv. No:15/A'
 export const district = 'İpekyolu'
 export const city = 'Van'
 export const storeAddress = `${streetAddress}, ${district}, ${city}, Türkiye`
-export const directionsUrl = `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(storeAddress)}`
+export const directionsUrl = 'https://maps.app.goo.gl/XMHqc4wnosTjipW1A'
 
 export const corporatePages: Record<string, { title: string; eyebrow: string; intro: string; sections: { heading: string; body: string }[]; image: string }> = {
   hakkimizda: { title: 'İnci’nin dünyası', eyebrow: 'HAKKIMIZDA', intro: 'Mücevheri, bir anın ve kişisel bir hikâyenin taşıyıcısı olarak görüyoruz.', image: '/vitrin/hasir-gerdanlik.webp', sections: [{ heading: 'Özenle seçilmiş detaylar', body: 'Her tasarımda malzemeye saygı, dengeli oranlar ve uzun süre taşınabilecek bir sadelik arıyoruz. Her parçanın yolculuğunu tasarımdan son dokunuşa kadar dikkatle takip ediyoruz.' }, { heading: 'Sizin hikâyenize yer açmak', body: 'Kimi zaman küçük bir hediye, kimi zaman birlikte verilen bir söz… İnci’de parçaların anlamı, onları seçen kişinin hikâyesiyle tamamlanır.' }] },

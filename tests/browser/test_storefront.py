@@ -7,7 +7,7 @@ import os
 import re
 import unittest
 from collections import defaultdict
-from urllib.parse import parse_qs, urlsplit
+from urllib.parse import urlsplit
 from xml.etree import ElementTree
 
 from playwright.sync_api import expect, sync_playwright
@@ -101,12 +101,9 @@ class Storefront(unittest.TestCase):
             findings.append("Gizlilik ve yasal bilgiler için ayrı sayfalar bulunamadı. " + ", ".join(sorted(targets)))
 
         links = [urlsplit(url) for url in page.locator("main a, footer a").evaluate_all("els => els.map(a => a.href)")]
-        directions = [link for link in links if link.hostname == "www.google.com" and link.path == "/maps/dir/"]
+        directions = [link.geturl() for link in links if link.hostname in {"maps.app.goo.gl", "www.google.com"}]
         self.assertTrue(directions, "Yol tarifi bağlantısı eksik")
-        for target in directions:
-            self.assertEqual(target.scheme, "https")
-            self.assertEqual(parse_qs(target.query).get("destination"),
-                             ["Kazımkarabekir Blv. No:15/A, İpekyolu, Van, Türkiye"])
+        self.assertEqual(set(directions), {"https://maps.app.goo.gl/XMHqc4wnosTjipW1A"})
         hosts = {link.hostname for link in links}
         contacts = {
             "Telefon": any(link.scheme == "tel" and link.path for link in links),
