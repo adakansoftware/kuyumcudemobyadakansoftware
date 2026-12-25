@@ -106,7 +106,7 @@ class Storefront(unittest.TestCase):
         for target in directions:
             self.assertEqual(target.scheme, "https")
             self.assertEqual(parse_qs(target.query).get("destination"),
-                             ["Kazımkarabekir Blv. No:15E, İpekyolu, Van, Türkiye"])
+                             ["Kazımkarabekir Blv. No:15/A, İpekyolu, Van, Türkiye"])
         hosts = {link.hostname for link in links}
         contacts = {
             "Telefon": any(link.scheme == "tel" and link.path for link in links),

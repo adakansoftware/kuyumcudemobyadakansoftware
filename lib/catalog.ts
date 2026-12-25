@@ -189,7 +189,7 @@ export const homeCollections = [
 ]
 
 export const storeName = 'İnci Kuyumculuk'
-export const streetAddress = 'Kazımkarabekir Blv. No:15E'
+export const streetAddress = 'Kazımkarabekir Blv. No:15/A'
 export const district = 'İpekyolu'
 export const city = 'Van'
 export const storeAddress = `${streetAddress}, ${district}, ${city}, Türkiye`
