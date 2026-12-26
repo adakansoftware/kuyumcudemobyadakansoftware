@@ -1,5 +1,6 @@
 import type { Metadata } from 'next'
-import { articles, categoryLabels, city, collectionImage, corporatePages, craftsmanshipImage, homeCollections, homeImage, products, storeName, weddingImage } from '@/lib/catalog'
+import { articles, categoryLabels, city, collectionImage, collectionProducts, corporatePages, craftsmanshipImage, homeCollections, homeImage, products, storeName, weddingImage } from '@/lib/catalog'
+import { pageSize } from '@/lib/listing'
 import { siteOrigin } from '@/lib/site-origin'
 
 export const collectionSlugs = [...Object.keys(categoryLabels), 'altin', 'pirlanta']
@@ -22,6 +23,10 @@ export const publicPages = new Map<string, string>([
 ])
 
 const supportingImages = new Map<string, string[]>([
+  ...['', ...collectionSlugs].map(slug => [
+    slug ? '/koleksiyonlar/' + slug : '/koleksiyonlar',
+    collectionProducts(slug).slice(0, pageSize).map(product => product.image),
+  ] as const),
   ['/', [
     ...homeCollections.map(({ slug }) => collectionImage(slug)),
     craftsmanshipImage,

@@ -83,3 +83,16 @@ test('local titles stay consistent across search and sharing cards', () => {
     assert.equal(meta.twitter.title, expected)
   }
 })
+
+test('collection image sitemaps match the first visible product cards', () => {
+  const entries = new Map(sitemap().map(({ url, images }) => [new URL(url).pathname, images]))
+  for (const slug of ['', 'altin', 'pirlanta', ...Object.keys(categoryLabels)]) {
+    const path = slug ? '/koleksiyonlar/' + slug : '/koleksiyonlar'
+    const cards = products.filter(product => {
+      if (slug === 'pirlanta') return product.category === 'yuzuk' && product.stone === 'Doğal pırlanta'
+      return !slug || slug === 'altin' || slug === product.category
+    }).slice(0, 12)
+    const expected = [collectionImage(slug || undefined), ...cards.map(card => card.image)]
+    assert.deepEqual(entries.get(path), [...new Set(expected.map(image => new URL(image, siteOrigin).href))], path)
+  }
+})

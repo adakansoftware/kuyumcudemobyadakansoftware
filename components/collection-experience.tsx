@@ -6,7 +6,7 @@ import { useFavorites } from '@/lib/use-favorites'
 import { useDialog } from '@/lib/use-dialog'
 import Link from 'next/link'
 import { ArrowDown, ArrowRight, ChevronDown, Heart, SlidersHorizontal, X } from 'lucide-react'
-import { categoryLabels, city, collectionImage, directionsUrl, district, illustrativeModelLabel, products, streetAddress } from '@/lib/catalog'
+import { categoryLabels, city, collectionImage, collectionProducts, directionsUrl, district, illustrativeModelLabel, products, streetAddress } from '@/lib/catalog'
 import { SiteHeader } from '@/components/site-header'
 import { BreadcrumbItem } from '@/components/seo-breadcrumbs'
 import type { Product } from '@/lib/catalog'
@@ -62,10 +62,7 @@ export function CollectionExperience({ slug }: { slug?: string }) {
   const { filters, sort, visibleCount } = listing
   const normalizedSlug = slug === 'pirlanta' ? 'yuzuk' : slug === 'altin' ? 'bilezik' : slug
   const title = slug === 'pirlanta' ? 'Pırlanta' : slug === 'altin' ? 'Altın' : slug ? categoryLabels[normalizedSlug || ''] || 'Koleksiyon' : 'Tüm koleksiyonlar'
-  const categoryKey = slug === 'altin' ? undefined : normalizedSlug
-  const sectionProducts = useMemo(() => products.filter((product) =>
-    (!categoryKey || product.category === categoryKey) && (slug !== 'pirlanta' || product.stone === 'Doğal pırlanta'),
-  ), [slug, categoryKey])
+  const sectionProducts = useMemo(() => collectionProducts(slug), [slug])
 
   useLayoutEffect(() => {
     const saved = readListing(history.state?.narinListing, location.pathname, sectionProducts.length)

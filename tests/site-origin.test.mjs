@@ -2,10 +2,10 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { resolveSiteOrigin } from '../lib/site-origin.ts'
 
-test('canonical URLs use the preferred domain, then the Vercel production host', () => {
-  assert.equal(resolveSiteOrigin('https://www.example.org/', 'shop.vercel.app'), 'https://www.example.org')
-  assert.equal(resolveSiteOrigin('', 'shop.vercel.app'), 'https://shop.vercel.app')
-  assert.equal(resolveSiteOrigin(), 'https://kuyumcudemobyadakansoftware.vercel.app')
+test('canonical URLs default to the storefront, independent of the deployment provider', () => {
+  assert.equal(resolveSiteOrigin('https://www.example.org/'), 'https://www.example.org')
+  assert.equal(resolveSiteOrigin(''), 'https://incikuyumculukvan.com')
+  assert.equal(resolveSiteOrigin(), 'https://incikuyumculukvan.com')
 })
 
 test('a bad site setting must not publish broken canonical or sitemap URLs', () => {

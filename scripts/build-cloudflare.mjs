@@ -41,3 +41,37 @@ for (const name of ['robots.txt', 'sitemap.xml']) copy(find(name + '.body'), nam
 copy('.next/server/pages/404.html', '404.html')
 writeFileSync('.next/cf-routes.json', JSON.stringify({ pages, rules }))
 console.log('Cloudflare pages:', pages.length)
+
+// Fail the deployment if the public crawler would see an incorrect domain,
+// missing page, duplicate title or a canonical pointing at another page.
+const sitemap = readFileSync(join(directory, 'sitemap.xml'), 'utf8')
+const urls = Array.from(sitemap.matchAll(/<loc>([^<]+)<\/loc>/g), match => match[1])
+const titles = new Set()
+const descriptions = new Set()
+const linked = new Set()
+for (const page of pages) {
+  const html = readFileSync(join(directory, (page === '/' ? 'index' : page.slice(1)) + '.html'), 'utf8')
+  const expected = new URL(page, process.env.SITE_URL).href
+  const noindex = /<meta name="robots" content="[^"]*noindex/.test(html)
+  if (noindex !== ['/favoriler', '/iscilik-ve-tasarim'].includes(page) || urls.includes(expected) === noindex) {
+    throw Error('Invalid sitemap or robots setting for ' + page)
+  }
+  if (noindex) continue
+  const canonical = html.match(/<link rel="canonical" href="([^"]+)"/)?.[1]
+  const title = html.match(/<title>([^<]+)<\/title>/)?.[1]
+  const description = html.match(/<meta name="description" content="([^"]+)"/)?.[1]
+  if (!canonical || new URL(canonical).href !== expected || !title || !description ||
+      titles.has(title) || descriptions.has(description) || (html.match(/<h1[ >]/g) || []).length !== 1) {
+    throw Error('Invalid search metadata for ' + page)
+  }
+  titles.add(title)
+  descriptions.add(description)
+  for (const [, href] of html.matchAll(/<a [^>]*href="(\/[^"]*)"/g)) {
+    linked.add(new URL(href, process.env.SITE_URL).pathname)
+  }
+}
+if (titles.size !== urls.length) throw Error('Unexpected sitemap URL count')
+for (const url of urls) {
+  if (!linked.has(new URL(url).pathname)) throw Error('Missing internal link for ' + url)
+}
+console.log('Verified search metadata and internal links for %d pages', urls.length)

@@ -48,6 +48,7 @@ export default function Home() {
 
       <section className="boutique section-pad" id="boutique" itemScope itemType="https://schema.org/JewelryStore" itemID={storeIdentity}>
         <link itemProp="image" href={new URL(corporatePages.butik.image, siteOrigin).href} />
+        <link itemProp="mainEntityOfPage" href={new URL('/butigimiz', siteOrigin).href} />
         <span hidden itemProp="geo" itemScope itemType="https://schema.org/GeoCoordinates">
           <meta itemProp="latitude" content="38.4987969" />
           <meta itemProp="longitude" content="43.3920636" />

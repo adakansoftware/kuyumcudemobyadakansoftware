@@ -39,12 +39,14 @@ export function ArticlePage({ slug }: { slug: string }) {
 export function CorporatePage({ slug }: { slug: string }) {
   const page = corporatePages[slug]
   if (!page) return <><SiteHeader /><main className="not-found"><h1>Sayfa bulunamadı.</h1><Link className="text-link" href="/">Ana sayfaya dön <ArrowRight size={14} /></Link></main><SiteFooter /></>
-  return <><SiteHeader /><main className="corporate-page">
+  return <><SiteHeader /><main className="corporate-page" itemScope itemType={slug === 'iletisim' ? 'https://schema.org/ContactPage' : slug === 'hakkimizda' ? 'https://schema.org/AboutPage' : 'https://schema.org/WebPage'}>
+    <link itemProp="about" href={storeIdentity} />
+    <meta itemProp="inLanguage" content="tr-TR" />
     <nav className="catalog-breadcrumb" itemScope itemType="https://schema.org/BreadcrumbList">
       <BreadcrumbItem position={1} href="/">Ana Sayfa</BreadcrumbItem><span>/</span>
       <BreadcrumbItem position={2}>{page.eyebrow}</BreadcrumbItem>
     </nav>
-    <section className="corporate-hero"><div className="corporate-hero-copy"><span className="eyebrow">{page.eyebrow}</span><h1>{page.title}{slug === 'iletisim' ? null : <span>.</span>}</h1><p>{page.intro}</p>{slug === 'butik' && <Link className="button button-dark" href="/iletisim">Bize ulaşın <ArrowRight size={15} /></Link>}</div><div className="corporate-image"><img src={page.image} alt={page.title} /></div></section><section className="corporate-sections">{page.sections.map((section, index) => <article key={section.heading}><span className="eyebrow">0{index + 1} / İNCİ</span><div><h2>{section.heading}</h2><p>{section.body}</p></div></article>)}</section>{slug === 'iletisim' && <section className="contact-note"><span className="eyebrow">BİZİ ZİYARET EDİN</span><h2>Nasıl gelirim?</h2><p>İpekyolu’ndaki mağazamıza bulunduğunuz yerden yol tarifi alın.</p><a className="button button-dark" href={directionsUrl}>Yol tarifi alın <ArrowRight size={15} /></a>
+    <section className="corporate-hero"><div className="corporate-hero-copy"><span className="eyebrow">{page.eyebrow}</span><h1 itemProp="name">{page.title}{slug === 'iletisim' ? null : <span>.</span>}</h1><p>{page.intro}</p>{slug === 'butik' && <Link className="button button-dark" href="/iletisim">Bize ulaşın <ArrowRight size={15} /></Link>}</div><div className="corporate-image"><img src={page.image} alt={page.title} /></div></section><section className="corporate-sections">{page.sections.map((section, index) => <article key={section.heading}><span className="eyebrow">0{index + 1} / İNCİ</span><div><h2>{section.heading}</h2><p>{section.body}</p></div></article>)}</section>{slug === 'iletisim' && <section className="contact-note"><span className="eyebrow">BİZİ ZİYARET EDİN</span><h2>Nasıl gelirim?</h2><p>İpekyolu’ndaki mağazamıza bulunduğunuz yerden yol tarifi alın.</p><a className="button button-dark" itemProp="relatedLink" href={directionsUrl}>Yol tarifi alın <ArrowRight size={15} /></a>
       <iframe
         className="contact-map"
         title="İnci Kuyumculuk mağaza konumu"

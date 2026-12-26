@@ -145,6 +145,13 @@ export function searchProducts(query: string) {
   return searchIndex.filter(({ text }) => text.includes(term)).slice(0, 5).map(({ product }) => product)
 }
 
+export function collectionProducts(slug?: string) {
+  const category = slug === 'altin' ? undefined : slug === 'pirlanta' ? 'yuzuk' : slug
+  return products.filter(product =>
+    (!category || product.category === category) && (slug !== 'pirlanta' || product.stone === 'Doğal pırlanta'),
+  )
+}
+
 export const categoryLabels: Record<string, string> = {
   yuzuk: 'Yüzük', kolye: 'Kolye', kupe: 'Küpe', bileklik: 'Bileklik', bilezik: 'Bilezik', kelepce: 'Kelepçe', alyans: 'Alyans', aksesuar: 'Diğer parçalar',
 }

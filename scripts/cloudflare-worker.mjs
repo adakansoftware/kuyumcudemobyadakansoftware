@@ -30,6 +30,7 @@ export default {
         for (const { key, value } of rule.headers) headers.set(key, value)
       }
     }
+    if (flight) headers.set('X-Robots-Tag', 'noindex')
     if (page) headers.append('Vary', 'RSC, Next-Router-State-Tree, Next-Router-Prefetch, Next-Router-Segment-Prefetch, Next-Url')
     if (flight) headers.set('Content-Type', 'text/x-component; charset=utf-8')
     if (path.startsWith('/_next/static/') && !missing) headers.set('Cache-Control', 'public, max-age=31536000, immutable')
