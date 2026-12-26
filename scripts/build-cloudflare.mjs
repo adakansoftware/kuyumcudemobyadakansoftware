@@ -1,3 +1,4 @@
+import { registerHooks } from 'node:module'
 import { spawnSync } from 'node:child_process'
 import { copyFileSync, cpSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
@@ -39,7 +40,19 @@ for (const [path, entry] of Object.entries(manifest.routes)) {
 }
 for (const name of ['robots.txt', 'sitemap.xml']) copy(find(name + '.body'), name)
 copy('.next/server/pages/404.html', '404.html')
-writeFileSync('.next/cf-routes.json', JSON.stringify({ pages, rules }))
+// Seed cold locations with the same validated response as the live endpoint.
+const alias = registerHooks({
+  resolve(name, context, next) {
+    if (name !== '@/lib/gold-prices') return next(name, context)
+    return { shortCircuit: true, url: new URL('../lib/gold-prices.ts', import.meta.url).href }
+  },
+})
+const { GET } = await import('../app/api/altin/route.ts')
+alias.deregister()
+const prices = await GET()
+const publishedPrices = prices.ok ? await prices.json() : null
+console.log('Gold snapshot:', publishedPrices ? new Date(publishedPrices.updatedAt).toISOString() : 'unavailable')
+writeFileSync('.next/cf-routes.json', JSON.stringify({ pages, rules, publishedPrices }))
 console.log('Cloudflare pages:', pages.length)
 
 // Fail the deployment if the public crawler would see an incorrect domain,

@@ -115,6 +115,7 @@ test('route refuses invalid responses and recovers at the next refresh', async t
   const invalidUtf8 = Buffer.from(JSON.stringify({ ...feed(), note: 'placeholder' }))
   invalidUtf8[invalidUtf8.lastIndexOf('placeholder')] = 0xff
   const badResponses = [
+    () => Response.redirect('https://example.org/'),
     () => new Response(JSON.stringify(feed()), { headers: { 'Content-Type': 'text/html' } }),
     () => new Response('{"success":', { headers: { 'Content-Type': 'application/json' } }),
     () => new Response(invalidUtf8, { headers: { 'Content-Type': 'application/json' } }),
@@ -146,7 +147,7 @@ test('route only reads the configured feed, shares a refresh and releases no ups
   assert.equal(upstream.mock.callCount(), 1)
   const [url, options] = upstream.mock.calls[0].arguments
   assert.equal(url, 'https://kuyumcuodasi.com/api/live-data')
-  assert.equal(options.redirect, 'error')
+  assert.equal(options.redirect, 'manual')
   assert.equal(options.cache, 'no-store')
   for (const response of responses) {
     assert.equal(response.status, 200)
@@ -254,4 +255,17 @@ test('Cloudflare uses validated cached prices on failure, recovers and rejects e
   assert.equal((await servePrices(failed, cache, ctx)).status, 502)
   stored = Response.json({ ...fresh, updatedAt: time, quotes: [] })
   assert.equal((await servePrices(failed, cache, ctx)).status, 502)
+})
+
+test('empty edge cache falls back to verified build prices only until expiry', async t => {
+  const { servePrices } = await import('../scripts/cloudflare-prices.mjs')
+  const published = parseGoldPrices(feed(), now)
+  const clock = t.mock.method(Date, 'now', () => now)
+  const cache = { match: async () => undefined }
+  const get = () => new Response(null, { status: 502 })
+  const response = await servePrices(get, cache, {}, published)
+  assert.equal(response.headers.get('X-Quote-Fallback'), '1')
+  assert.deepEqual(await response.json(), published)
+  clock.mock.mockImplementation(() => quoteExpiry(published.updatedAt))
+  assert.equal((await servePrices(get, cache, {}, published)).status, 502)
 })

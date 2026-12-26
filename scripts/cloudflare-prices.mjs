@@ -13,12 +13,15 @@ async function readSnapshot(cache) {
   }
 }
 
-export async function servePrices(get, cache, ctx) {
-  const [response, previous] = await Promise.all([get(), readSnapshot(cache)])
+export async function servePrices(get, cache, ctx, published = null) {
+  const [response, cached] = await Promise.all([get(), readSnapshot(cache)])
   const latest = response.ok ? await response.clone().json() : null
   const now = Date.now()
+  const previous = canReplacePrices(cached, null, now) &&
+    (!canReplacePrices(published, null, now) || cached.updatedAt >= published.updatedAt)
+    ? cached : canReplacePrices(published, null, now) ? published : null
   if (canReplacePrices(latest, previous, now)) {
-    if (JSON.stringify(previous) !== JSON.stringify(latest)) {
+    if (JSON.stringify(cached) !== JSON.stringify(latest)) {
       const ttl = Math.floor((quoteExpiry(latest.updatedAt) - now) / 1000)
       if (ttl > 0) {
         const saved = Response.json(latest, { headers: { 'Cache-Control': 'public, max-age=' + ttl } })

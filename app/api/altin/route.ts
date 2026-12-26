@@ -10,7 +10,7 @@ async function readPrices(): Promise<GoldPrices | null> {
   const response = await fetch(source, {
     headers: { Accept: 'application/json' },
     cache: 'no-store',
-    redirect: 'error',
+    redirect: 'manual',
     signal: AbortSignal.timeout(6000),
   })
   const mediaType = response.headers.get('content-type')?.split(';', 1)[0].trim().toLowerCase()

@@ -1,6 +1,6 @@
 import { GET, HEAD } from '../app/api/altin/route.ts'
 import { servePrices } from './cloudflare-prices.mjs'
-import { pages, rules } from '../.next/cf-routes.json'
+import { pages, rules, publishedPrices } from '../.next/cf-routes.json'
 
 const routes = new Set(pages)
 export default {
@@ -13,7 +13,7 @@ export default {
       return Response.redirect(url, 308)
     }
     if (!['GET', 'HEAD'].includes(request.method)) return new Response(null, { status: 405, headers: { Allow: 'GET, HEAD' } })
-    if (path === '/api/altin') return request.method === 'HEAD' ? HEAD() : servePrices(GET, caches.default, ctx)
+    if (path === '/api/altin') return request.method === 'HEAD' ? HEAD() : servePrices(GET, caches.default, ctx, publishedPrices)
     if (path.endsWith('/') && routes.has(path.slice(0, -1))) {
       url.pathname = path.slice(0, -1)
       return Response.redirect(url, 308)
