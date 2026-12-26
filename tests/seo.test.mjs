@@ -21,9 +21,11 @@ test('the sitemap includes the full catalog and journal but excludes personal pa
   const paths = sitemap().map(({ url }) => new URL(url).pathname)
   assert.equal(new Set(paths).size, paths.length)
   assert.ok(!paths.includes('/favoriler'))
+  assert.ok(!paths.includes('/iscilik-ve-tasarim'))
+  assert.equal(pageMetadata('/iscilik-ve-tasarim', 'İşçilik ve Tasarım', '').robots.index, false)
   for (const path of [
     '/', '/bakim-rehberi', '/butigimiz', '/gunluk', '/hakkimizda', '/iletisim',
-    '/iscilik-ve-tasarim', '/koleksiyonlar', '/sss',
+    '/koleksiyonlar', '/sss',
     ...[...Object.keys(categoryLabels), 'altin', 'pirlanta'].map(slug => `/koleksiyonlar/${slug}`),
     ...products.map(product => `/urun/${product.slug}`),
     ...articles.map(article => `/gunluk/${article.slug}`),
@@ -67,4 +69,17 @@ test('image sitemap includes local homepage and journal images without duplicati
   ].map(absolute))
   const journalImages = articles.map(({ image }) => absolute(image))
   assert.deepEqual(entries.get('/gunluk'), [...new Set(journalImages)])
+})
+
+test('local titles stay consistent across search and sharing cards', () => {
+  for (const [path, page, expected] of [
+    ['/', 'Altın Fiyatları, Takı ve Alyans', 'Van İnci Kuyumculuk | Altın Fiyatları, Takı ve Alyans'],
+    ['/koleksiyonlar/alyans', 'Alyans Modelleri', 'Alyans Modelleri | İnci Kuyumculuk Van'],
+    ['/iletisim', 'Van İpekyolu', 'Van İpekyolu | İnci Kuyumculuk'],
+  ]) {
+    const meta = pageMetadata(path, page, 'Açıklama')
+    assert.equal(meta.title, expected)
+    assert.equal(meta.openGraph.title, expected)
+    assert.equal(meta.twitter.title, expected)
+  }
 })

@@ -9,8 +9,8 @@ import { SiteFooter } from '@/components/collection-experience'
 
 export const metadata = pageMetadata(
   '/',
-  'Van’da Altın Takı ve Alyans',
-  'İnci Kuyumculuk’un altın takı ve alyans seçkisini, pırlantalı yüzük modellerini keşfedin. Van’ın İpekyolu ilçesindeki mağazamızı ziyaret edin.',
+  'Altın Fiyatları, Takı ve Alyans',
+  'İnci Kuyumculuk Van İpekyolu mağazasının altın bilezik, alyans ve pırlanta yüzük modellerini keşfedin. Altın fiyatları için Kapalıçarşı piyasa verilerini takip edin.',
 )
 
 export default function Home() {
@@ -20,6 +20,8 @@ export default function Home() {
       <main className="home-main">
       <section className="hero" id="top" aria-label={storeName} itemScope itemType="https://schema.org/WebSite">
         <meta itemProp="name" content={storeName} />
+        <meta itemProp="alternateName" content={`${city} ${storeName}`} />
+        <meta itemProp="inLanguage" content="tr-TR" />
         <link itemProp="url" href={siteOrigin + '/'} />
         <link itemProp="about" href={storeIdentity} />
         <picture>
@@ -44,7 +46,13 @@ export default function Home() {
 
       <section className="wedding" id="alyans"><img src={weddingImage} alt="İpek kumaş üzerinde yan yana duran altın alyanslar" loading="lazy" /><div className="wedding-shade"/><div className="wedding-copy"><span className="eyebrow light">BİRLİKTE YAZILAN BİR HİKÂYE</span><h2>Sonsuzluğa verilen<br />bir <em>söz.</em></h2><p>Bir ömür boyu yanınızda taşıyacağınız o küçük, büyük anlam.</p><a className="button button-light" href="/koleksiyonlar/alyans">Alyans koleksiyonunu keşfet <ArrowRight size={15} /></a></div><span className="wedding-caption">İNCİ · İKİ KİŞİYE AİT BİR HİKÂYE</span></section>
 
-      <section className="boutique section-pad" id="boutique" itemScope itemType="https://schema.org/JewelryStore" itemID={storeIdentity}><link itemProp="url" href={siteOrigin + '/'} /><div className="boutique-copy"><span className="eyebrow">İNCİ’DE BULUŞALIM</span><h2>Zarafeti yakından<br /><em>keşfedin.</em></h2><p>Dokunarak seçmek, detayları birlikte değerlendirmek ve size en yakın parçayı bulmak için sizi butiğimize bekliyoruz.</p><div className="boutique-details"><div><MapPin /><span><b itemProp="name">{storeName}</b><br /><span itemProp="address" itemScope itemType="https://schema.org/PostalAddress"><span itemProp="streetAddress">{streetAddress}</span><br /><span itemProp="addressLocality">{district}</span>, <span itemProp="addressRegion">{city}</span><meta itemProp="addressCountry" content="TR" /></span></span></div><div><Clock3 /><span><b>Ziyaretinizden önce</b><br />Ürün referansını<br />not edebilirsiniz.</span></div></div><div className="boutique-links"><a className="button button-dark" href={directionsUrl} itemProp="hasMap">Yol tarifi alın <ArrowRight size={15} /></a><a className="text-link" href="/iletisim"><MessageCircle size={16} /> İletişim bilgileri</a></div></div><div className="boutique-photo"><img src={corporatePages.butik.image} alt="Kuyumcu butiğinin aydınlatılmış mücevher vitrinleri" loading="lazy" /><span>İPEKYOLU · VAN</span></div></section>
+      <section className="boutique section-pad" id="boutique" itemScope itemType="https://schema.org/JewelryStore" itemID={storeIdentity}>
+        <link itemProp="image" href={new URL(corporatePages.butik.image, siteOrigin).href} />
+        <span hidden itemProp="geo" itemScope itemType="https://schema.org/GeoCoordinates">
+          <meta itemProp="latitude" content="38.4987969" />
+          <meta itemProp="longitude" content="43.3920636" />
+        </span>
+        <link itemProp="url" href={siteOrigin + '/'} /><div className="boutique-copy"><span className="eyebrow">İNCİ’DE BULUŞALIM</span><h2>Zarafeti yakından<br /><em>keşfedin.</em></h2><p>Dokunarak seçmek, detayları birlikte değerlendirmek ve size en yakın parçayı bulmak için sizi butiğimize bekliyoruz.</p><div className="boutique-details"><div><MapPin /><span><b itemProp="name">{storeName}</b><br /><span itemProp="address" itemScope itemType="https://schema.org/PostalAddress"><span itemProp="streetAddress">{streetAddress}</span><br /><span itemProp="addressLocality">{district}</span>, <span itemProp="addressRegion">{city}</span><meta itemProp="addressCountry" content="TR" /></span></span></div><div><Clock3 /><span><b>Ziyaretinizden önce</b><br />Ürün referansını<br />not edebilirsiniz.</span></div></div><div className="boutique-links"><a className="button button-dark" href={directionsUrl} itemProp="hasMap">Yol tarifi alın <ArrowRight size={15} /></a><a className="text-link" href="/iletisim"><MessageCircle size={16} /> İletişim bilgileri</a></div></div><div className="boutique-photo"><img src={corporatePages.butik.image} alt="Kuyumcu butiğinin aydınlatılmış mücevher vitrinleri" loading="lazy" /><span>İPEKYOLU · VAN</span></div></section>
 
       </main>
       <SiteFooter />

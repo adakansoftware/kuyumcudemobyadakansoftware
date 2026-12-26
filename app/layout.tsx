@@ -43,7 +43,7 @@ export default function RootLayout({
     <html lang="tr" className={`${cormorant.variable} ${manrope.variable} bg-background`}>
       <body className="antialiased">
         {children}
-        {process.env.NODE_ENV === 'production' && <Analytics />}
+        {process.env.NODE_ENV === 'production' && !process.env.CLOUDFLARE_BUILD && <Analytics />}
       </body>
     </html>
   )

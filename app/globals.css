@@ -431,6 +431,7 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 .contact-note { max-width:900px; margin:40px auto 0; padding:35px 25px; border-top:1px solid var(--beige); }
 .contact-note h2 { margin-top:13px; font-size:39px; }
 .contact-note .button { margin-top:20px; }
+.contact-note .contact-map { display:block; width:100%; height:clamp(300px,40vw,420px); margin-top:35px; border:0; }
 @keyframes fade-in { from { opacity:0; } to { opacity:1; } }
 @keyframes mega-in { from { opacity:0; transform:translateY(-5px); } to { opacity:1; transform:translateY(0); } }
 @keyframes rise-modal { from { opacity:0; transform:translateY(9px); } to { opacity:1; transform:translateY(0); } }

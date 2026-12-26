@@ -13,26 +13,29 @@ async function readPrices(): Promise<GoldPrices | null> {
     redirect: 'error',
     signal: AbortSignal.timeout(6000),
   })
-  if (!response.ok || !response.body || response.headers.get('content-type')?.split(';')[0] !== 'application/json') {
+  const mediaType = response.headers.get('content-type')?.split(';', 1)[0].trim().toLowerCase()
+  if (!response.ok || !response.body || mediaType !== 'application/json') {
     await response.body?.cancel()
     return null
   }
 
   const reader = response.body.getReader()
-  const decoder = new TextDecoder()
+  const decoder = new TextDecoder('utf-8', { fatal: true })
   let body = ''
   let bytes = 0
-  while (true) {
-    const { done, value } = await reader.read()
-    if (done) break
-    bytes += value.byteLength
-    if (bytes > maxBytes) {
-      await reader.cancel()
-      return null
+  try {
+    while (true) {
+      const { done, value } = await reader.read()
+      if (done) break
+      bytes += value.byteLength
+      if (bytes > maxBytes) return null
+      body += decoder.decode(value, { stream: true })
     }
-    body += decoder.decode(value, { stream: true })
+    return parseGoldPrices(JSON.parse(body + decoder.decode()), Date.now())
+  } finally {
+    await reader.cancel().catch(() => undefined)
+    reader.releaseLock()
   }
-  return parseGoldPrices(JSON.parse(body + decoder.decode()), Date.now())
 }
 
 // Coalesce simultaneous requests on a cold instance. The CDN may only cache

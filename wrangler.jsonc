@@ -1,0 +1,17 @@
+{
+  "name": "incikuyumculukvan",
+  "main": "scripts/cloudflare-worker.mjs",
+  "compatibility_date": "2026-06-01",
+  "workers_dev": false,
+  "preview_urls": false,
+  "assets": {
+    "binding": "ASSETS",
+    "directory": ".next/cf-assets",
+    "html_handling": "none",
+    "run_worker_first": true
+  },
+  "routes": [
+    { "pattern": "incikuyumculukvan.com", "custom_domain": true },
+    { "pattern": "www.incikuyumculukvan.com", "custom_domain": true }
+  ]
+}

@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { initialListing, readListing } from '../lib/listing.ts'
+import { categoryLabels, products } from '../lib/catalog.ts'
+import { filterOptions, initialListing, readListing } from '../lib/listing.ts'
 
 const path = '/koleksiyonlar'
 const listing = {
@@ -8,6 +9,17 @@ const listing = {
   visibleCount: 24,
   sort: 'Ada göre',
 }
+
+test('every catalog category and collection can be selected and restored', () => {
+  const filters = {
+    'Ürün kategorisi': [...new Set(products.map(product => categoryLabels[product.category]))],
+    Koleksiyon: [...new Set(products.map(product => product.collection))],
+  }
+  for (const [group, values] of Object.entries(filters)) {
+    assert.ok(values.every(value => filterOptions[group].includes(value)), group)
+  }
+  assert.deepEqual(readListing({ path, filters }, path, products.length).listing.filters, filters)
+})
 
 test('a return visit restores the filters, order, expanded list and position together', () => {
   const state = { ...listing, path, scrollY: 3600 }

@@ -1,11 +1,11 @@
 export const filterOptions: Record<string, string[]> = {
-  'Ürün kategorisi': ['Yüzük', 'Kolye', 'Küpe', 'Bileklik', 'Bilezik', 'Alyans'],
+  'Ürün kategorisi': ['Yüzük', 'Kolye', 'Küpe', 'Bileklik', 'Bilezik', 'Alyans', 'Kelepçe', 'Diğer parçalar'],
   'Altın ayarı': ['14 Ayar', '18 Ayar', '22 Ayar'],
   'Altın rengi': ['Sarı Altın', 'Beyaz Altın', 'Rose Altın'],
   'Taş türü': ['Doğal pırlanta', 'Tatlı su incisi', 'Sedef', 'Taşsız'],
   Karat: ['0,01–0,25 ct', '0,26–0,50 ct', '0,51 ct ve üzeri'],
   'Fiyat aralığı': ['0–25.000 ₺', '25.001–50.000 ₺', '50.001 ₺ ve üzeri'],
-  Koleksiyon: ['Işık', 'Sonsuz', 'İnci', 'İstanbul', 'Bir Ömür', 'İz'],
+  Koleksiyon: ['Işık', 'Sonsuz', 'İnci', 'İstanbul', 'Bir Ömür', 'İz', 'Vitrin', 'Van Esintisi'],
 }
 export type FilterMap = Record<string, string[]>
 

@@ -50,7 +50,11 @@ export function ProductDetail({ slug }: { slug: string }) {
           <BreadcrumbItem position={3} href={collectionHref}>{product.categoryLabel}</BreadcrumbItem><span>/</span>
           <BreadcrumbItem position={4}>{product.name}</BreadcrumbItem>
         </nav>
-        <section className="product-detail">
+        <section className="product-detail" itemScope itemType="https://schema.org/Product">
+          <meta itemProp="sku" content={product.reference} />
+          <meta itemProp="category" content={product.categoryLabel} />
+          <meta itemProp="material" content={product.material} />
+          <link itemProp="image" href={product.image} />
           <ProductGallery
             name={product.name}
             images={galleryImages}
@@ -164,8 +168,8 @@ function ProductInfo({ product }: { product: Product }) {
   return (
     <div className="detail-copy">
       <span className="eyebrow">{product.reference} · {product.categoryLabel.toLocaleUpperCase('tr')}</span>
-      <h1>{product.name}</h1>
-      <p className="detail-intro">{product.description}</p>
+      <h1 itemProp="name">{product.name}</h1>
+      <p className="detail-intro" itemProp="description">{product.description}</p>
       <div className="detail-spec-summary">
         <span>{product.illustrative ? illustrativeModelLabel : `${product.purity} ${product.color.toLocaleLowerCase('tr')}`}</span>
         <span>{product.illustrative ? product.color : product.material}</span>

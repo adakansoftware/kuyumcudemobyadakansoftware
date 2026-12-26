@@ -44,5 +44,13 @@ export function CorporatePage({ slug }: { slug: string }) {
       <BreadcrumbItem position={1} href="/">Ana Sayfa</BreadcrumbItem><span>/</span>
       <BreadcrumbItem position={2}>{page.eyebrow}</BreadcrumbItem>
     </nav>
-    <section className="corporate-hero"><div className="corporate-hero-copy"><span className="eyebrow">{page.eyebrow}</span><h1>{page.title}{slug === 'iletisim' ? null : <span>.</span>}</h1><p>{page.intro}</p>{slug === 'butik' && <Link className="button button-dark" href="/iletisim">Bize ulaşın <ArrowRight size={15} /></Link>}</div><div className="corporate-image"><img src={page.image} alt={page.title} /></div></section><section className="corporate-sections">{page.sections.map((section, index) => <article key={section.heading}><span className="eyebrow">0{index + 1} / İNCİ</span><div><h2>{section.heading}</h2><p>{section.body}</p></div></article>)}</section>{slug === 'iletisim' && <section className="contact-note"><span className="eyebrow">BİZİ ZİYARET EDİN</span><h2>Nasıl gelirim?</h2><p>İpekyolu’ndaki mağazamıza bulunduğunuz yerden yol tarifi alın.</p><a className="button button-dark" href={directionsUrl}>Yol tarifi alın <ArrowRight size={15} /></a></section>}</main><SiteFooter /></>
+    <section className="corporate-hero"><div className="corporate-hero-copy"><span className="eyebrow">{page.eyebrow}</span><h1>{page.title}{slug === 'iletisim' ? null : <span>.</span>}</h1><p>{page.intro}</p>{slug === 'butik' && <Link className="button button-dark" href="/iletisim">Bize ulaşın <ArrowRight size={15} /></Link>}</div><div className="corporate-image"><img src={page.image} alt={page.title} /></div></section><section className="corporate-sections">{page.sections.map((section, index) => <article key={section.heading}><span className="eyebrow">0{index + 1} / İNCİ</span><div><h2>{section.heading}</h2><p>{section.body}</p></div></article>)}</section>{slug === 'iletisim' && <section className="contact-note"><span className="eyebrow">BİZİ ZİYARET EDİN</span><h2>Nasıl gelirim?</h2><p>İpekyolu’ndaki mağazamıza bulunduğunuz yerden yol tarifi alın.</p><a className="button button-dark" href={directionsUrl}>Yol tarifi alın <ArrowRight size={15} /></a>
+      <iframe
+        className="contact-map"
+        title="İnci Kuyumculuk mağaza konumu"
+        src="https://www.google.com/maps/embed?pb=!1m18!1m12!1m3!1d2454.0!2d43.3920636!3d38.4987969!2m3!1f0!2f0!3f0!3m2!1i1024!2i768!4f13.1!3m3!1m2!1s0x4012706aa0ba70f9%3A0x1a3011139a028b65!2s%C4%B0nci%20Kuyumculuk!5e0!3m2!1str!2str!4v1798200000000!5m2!1str!2str"
+        loading="lazy"
+        allowFullScreen
+      />
+    </section>}</main><SiteFooter /></>
 }

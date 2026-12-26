@@ -222,12 +222,31 @@ class Storefront(unittest.TestCase):
         drawer = page.get_by_role("dialog", name="Filtreler")
         drawer.locator("label").filter(has_text="Yüzük").click()
         drawer.get_by_role("button", name="Sonuçları gör").click()
-        expect(count).not_to_have_text(before)
-        categories = page.locator(".catalog-product-category")
-        expect(categories.first).to_be_visible()
-        self.assertTrue(all(text.startswith("Yüzük ·") for text in categories.all_text_contents()))
+        expect(count).to_have_text("5 parça")
+        ring_types = [text.split(" · ")[0] for text in page.locator(".catalog-product-category").all_text_contents()]
+        self.assertEqual(set(ring_types), {"Yüzük", "Tektaş", "Beştaş"})
         page.get_by_role("button", name="Tümünü temizle").click()
         expect(count).to_have_text(before)
+
+    def test_filter_counts_follow_the_category_and_other_selections(self):
+        page = self.visit("/koleksiyonlar/kolye")
+        page.get_by_role("button", name="Filtrele").click()
+        drawer = page.get_by_role("dialog", name="Filtreler")
+        expect(drawer.locator("label").filter(has_text="Yüzük").locator("small")).to_have_text("0")
+        expect(drawer.locator("label").filter(has_text="Vitrin").locator("small")).to_have_text("4")
+        expect(drawer.locator("label").filter(has_text="Van Esintisi").locator("small")).to_have_text("0")
+
+        self.assertEqual(page.goto("/koleksiyonlar").status, 200)
+        page.get_by_role("button", name="Filtrele").click()
+        drawer.locator("label").filter(has_text="Van Esintisi").click()
+        expect(drawer.locator("label").filter(has_text="Bileklik").locator("small")).to_have_text("1")
+        expect(drawer.locator("label").filter(has_text="Yüzük").locator("small")).to_have_text("0")
+        expect(drawer.locator("label").filter(has_text="Vitrin").locator("small")).to_have_text("8")
+        expect(drawer.get_by_role("button", name="Sonuçları gör")).to_have_text("Sonuçları gör 3")
+        drawer.get_by_role("button", name="Sonuçları gör").click()
+        expect(page.locator(".catalog-product")).to_have_count(3)
+        for label in page.locator(".catalog-product-category").all_text_contents():
+            self.assertTrue(label.endswith(" · Van Esintisi"))
 
     def test_diamonds_stay_with_rings_and_gold_models_are_illustrative(self):
         page = self.visit("/koleksiyonlar/pirlanta")

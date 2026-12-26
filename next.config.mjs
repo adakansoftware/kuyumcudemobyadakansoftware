@@ -19,7 +19,7 @@ const productionPolicy = [
   "img-src 'self'",
   "connect-src 'self'",
   "worker-src 'none'",
-  "frame-src 'none'",
+  "frame-src https://www.google.com/maps/embed",
 ]
 
 /** @type {import('next').NextConfig} */

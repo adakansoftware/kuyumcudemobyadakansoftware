@@ -112,9 +112,12 @@ test('route refuses invalid responses and recovers at the next refresh', async t
   let time = now
   t.mock.method(Date, 'now', () => time)
   const upstream = t.mock.method(globalThis, 'fetch')
+  const invalidUtf8 = Buffer.from(JSON.stringify({ ...feed(), note: 'placeholder' }))
+  invalidUtf8[invalidUtf8.lastIndexOf('placeholder')] = 0xff
   const badResponses = [
     () => new Response(JSON.stringify(feed()), { headers: { 'Content-Type': 'text/html' } }),
     () => new Response('{"success":', { headers: { 'Content-Type': 'application/json' } }),
+    () => new Response(invalidUtf8, { headers: { 'Content-Type': 'application/json' } }),
     () => Response.json({ ...feed(), padding: 'x'.repeat(256 * 1024) }),
     () => { throw new Error('upstream timeout') },
   ]
@@ -127,7 +130,9 @@ test('route refuses invalid responses and recovers at the next refresh', async t
     assert.deepEqual(await response.json(), { error: 'Fiyatlar alınamadı.' })
     time += refreshMs
   }
-  upstream.mock.mockImplementation(async () => Response.json(feed()))
+  upstream.mock.mockImplementation(async () => Response.json(feed(), {
+    headers: { 'Content-Type': 'Application/JSON; charset=UTF-8' },
+  }))
   const recovered = await GET()
   assert.equal(recovered.status, 200)
   assert.deepEqual(await recovered.json(), parseGoldPrices(feed(), time))

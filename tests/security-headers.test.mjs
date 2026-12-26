@@ -19,7 +19,7 @@ test('production restricts scripts, network destinations, frames and browser fea
   const policy = headers.get('Content-Security-Policy').split('; ')
   for (const directive of [
     "default-src 'none'", "base-uri 'none'", "object-src 'none'", "frame-ancestors 'none'",
-    "frame-src 'none'", "worker-src 'none'",
+    "frame-src https://www.google.com/maps/embed", "worker-src 'none'",
     "form-action 'self'", "script-src-attr 'none'", "connect-src 'self'", "font-src 'self'",
     "img-src 'self'",
   ]) assert.ok(policy.includes(directive), directive)
