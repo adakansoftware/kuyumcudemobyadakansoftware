@@ -38,7 +38,7 @@ test('reject missing, mixed, malformed, expired or future quotes instead of gues
   for (const invalid of [
     { code: 'ATA_ALTIN' }, { buy_price: '0' }, { sell_price: '1' }, { buy_price: Infinity },
     { sell_price: '1,23' }, { change_percent: '' }, { change_percent: null }, { updated_at: null },
-    { updated_at: '2026-12-14 23:59:59' }, { updated_at: '2026-12-16 12:20:00' },
+    { updated_at: '2026-12-06 23:59:59' }, { updated_at: '2026-12-16 12:20:00' },
     { updated_at: '2026-02-30 12:00:00' },
   ]) {
     const input = feed()
@@ -69,7 +69,7 @@ test('a late or invalid response cannot replace newer valid prices', () => {
   assert.equal(canReplacePrices(current, next, now), false)
   assert.equal(canReplacePrices({ ...next, quotes: [] }, current, now), false)
   assert.equal(canReplacePrices({ ...next, updatedAt: now + refreshMs + 1 }, null, now), false)
-  assert.equal(canReplacePrices({ ...next, updatedAt: now - 48 * 60 * refreshMs }, null, now), false)
+  assert.equal(canReplacePrices({ ...next, updatedAt: now - 240 * 60 * refreshMs }, null, now), false)
 })
 
 test('status changes at the quote deadlines even between polls', () => {
@@ -162,7 +162,7 @@ test('route only reads the configured feed, shares a refresh and releases no ups
   assert.doesNotMatch(await failed.text(), /private|upstream/)
 
   const nearExpiry = feed()
-  for (const code of codes) nearExpiry.market[code].updated_at = '2026-12-15 12:05:10'
+  for (const code of codes) nearExpiry.market[code].updated_at = '2026-12-07 12:05:10'
   const expiry = Date.parse('2026-12-17T00:00:00+03:00')
   clock.mock.mockImplementation(() => expiry - 10_000)
   upstream.mock.mockImplementation(async () => Response.json(nearExpiry))
@@ -203,11 +203,11 @@ test('midnight fetch replaces the previous day even when the last request was se
   assert.equal(upstream.mock.callCount(), 2)
 })
 
-test('yesterday is delayed at Istanbul midnight and expires at the following midnight', () => {
+test('prior quotes are delayed at Istanbul midnight and expire after a long closure', () => {
   const input = feed()
   for (const code of codes) input.market[code].updated_at = '2026-12-31 23:59:30'
   const midnight = Date.parse('2027-01-01T00:00:00+03:00')
-  const expires = Date.parse('2027-01-02T00:00:00+03:00')
+  const expires = Date.parse('2027-01-10T00:00:00+03:00')
   const prices = parseGoldPrices(input, midnight)
   assert.equal(prices.updatedAt, midnight - 30_000)
   assert.equal(goldState(prices, false, midnight - 1).nextChangeAt, midnight)
@@ -217,4 +217,41 @@ test('yesterday is delayed at Istanbul midnight and expires at the following mid
   assert.equal(parseGoldPrices(input, expires), null)
   assert.equal(goldState(prices, false, expires).label, 'VERİ YOK')
   assert.equal(canReplacePrices(prices, null, expires), false)
+})
+
+test('Friday prices remain dated and delayed over a weekend and a consecutive holiday', () => {
+  const input = feed()
+  for (const code of codes) input.market[code].updated_at = '2026-12-25 17:40:02'
+  for (const day of [26, 27, 28, 29, 30, 31]) {
+    const time = Date.parse('2026-12-' + day + 'T12:00:00+03:00')
+    const prices = parseGoldPrices(input, time)
+    assert.equal(prices.updatedAt, Date.parse('2026-12-25T17:40:02+03:00'))
+    assert.equal(goldState(prices, false, time).label, 'GECİKMELİ')
+  }
+})
+
+test('Cloudflare uses validated cached prices on failure, recovers and rejects expired snapshots', async t => {
+  const { servePrices } = await import('../scripts/cloudflare-prices.mjs')
+  let time = now
+  t.mock.method(Date, 'now', () => time)
+  let stored
+  const cache = { match: async () => stored?.clone(), put: async (_, r) => { stored = r } }
+  const ctx = { waitUntil() {} }
+  const failed = () => new Response(null, { status: 502 })
+  const current = parseGoldPrices(feed(), time)
+  assert.equal((await servePrices(failed, cache, ctx)).status, 502)
+  await servePrices(() => Response.json(current), cache, ctx)
+  time += 4 * 86400000
+  const fallback = await servePrices(failed, cache, ctx)
+  assert.equal(fallback.headers.get('X-Quote-Fallback'), '1')
+  assert.deepEqual(await fallback.json(), current)
+  const fresh = { ...current, updatedAt: time }
+  const recovered = await servePrices(() => Response.json(fresh), cache, ctx)
+  assert.equal(recovered.headers.has('X-Quote-Fallback'), false)
+  assert.deepEqual(await recovered.json(), fresh)
+  assert.deepEqual(await (await servePrices(() => Response.json(current), cache, ctx)).json(), fresh)
+  time = quoteExpiry(fresh.updatedAt)
+  assert.equal((await servePrices(failed, cache, ctx)).status, 502)
+  stored = Response.json({ ...fresh, updatedAt: time, quotes: [] })
+  assert.equal((await servePrices(failed, cache, ctx)).status, 502)
 })

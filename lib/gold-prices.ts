@@ -22,9 +22,9 @@ function nextMidnight(time: number) {
   return (Math.floor((time + istanbulOffset) / dayMs) + 1) * dayMs - istanbulOffset
 }
 
-// Only today's or yesterday's published quotes may be displayed.
+// Include the publication day and nine further Istanbul dates for long closures.
 export function quoteExpiry(time: number) {
-  return nextMidnight(time) + dayMs
+  return nextMidnight(time) + 9 * dayMs
 }
 
 type Quote = {

@@ -24,7 +24,7 @@ async function refresh() {
     if (!canReplacePrices(data, prices, now + offset)) throw new Error('Invalid or older gold prices')
     clockOffset = offset
     prices = data
-    failed = false
+    failed = response.headers.get('X-Quote-Fallback') === '1'
   } catch {
     failed = true
   } finally {
