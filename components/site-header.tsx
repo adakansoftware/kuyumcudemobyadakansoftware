@@ -42,7 +42,7 @@ function GoldMarket() {
   return (
     <div className="gold-market" data-nosnippet="">
       <button className="gold-market-toggle" aria-expanded={goldOpen} onClick={() => setGoldOpen(!goldOpen)}>
-        <span>ALTIN PİYASASI <i>{label}</i></span>
+        <span>ALTIN PİYASASI <i className="sr-only">{label}</i></span>
         <span className="gold-market-sample">Gram Altın <b>{lira(gram?.sell)}</b><small>{percentage(gram?.change)}</small></span>
         <span className="gold-market-open">{goldOpen ? 'Fiyatları gizle' : 'Detaylı fiyatlar'} <span>{goldOpen ? '−' : '+'}</span></span>
       </button>

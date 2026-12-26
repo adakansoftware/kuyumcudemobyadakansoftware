@@ -282,8 +282,8 @@ class Storefront(unittest.TestCase):
     def price_sequence(self, replies, *, mobile=False):
         """Each response contains a timestamp offset from the frozen clock and a gram sell price."""
         page = self.visit("/", mobile=mobile)
-        page.clock.install(time="2026-01-02T11:59:00Z")
-        page.clock.pause_at("2026-01-02T12:00:00Z")
+        page.clock.install(time="2026-01-02T20:57:00Z")
+        page.clock.pause_at("2026-01-02T20:58:00Z")
         now = page.evaluate("Date.now()")
         responses = iter(replies)
 
@@ -303,6 +303,7 @@ class Storefront(unittest.TestCase):
         page = self.price_sequence([(-570_000, 101), (60_000, 111)], mobile=True)
         label = page.locator(".gold-market i")
         expect(label).to_have_text("GÖSTERGE")
+        self.assertLessEqual(label.bounding_box()["width"], 1)
         page.locator(".gold-market-toggle").press("Enter")
         rows = page.locator(".gold-table-row")
         expect(rows.locator("span:first-child")).to_have_text([
@@ -320,14 +321,14 @@ class Storefront(unittest.TestCase):
         expect(rows.locator("span:nth-child(3)")).to_have_text([f"{111 + i},00 ₺" for i in range(6)])
 
     def test_gold_does_not_regress_or_outlive_its_deadline(self):
-        # The first quote has 90 seconds left. A stale replica responds on the next poll.
-        offset = -86_400_000 + 90_000
-        page = self.price_sequence([(offset, 101), (offset - 2000, 102)])
+        # The first quote expires at Istanbul midnight in two minutes. A stale replica responds on the next poll.
+        offset = -9 * 86_400_000
+        page = self.price_sequence([(offset, 101), (offset - 2000, 102), (offset, 101)])
         value = page.locator(".gold-market-sample b")
         expect(value).to_contain_text("101,00")
         with page.expect_response(BASE_URL + "/api/altin"):
             page.clock.fast_forward(60_000)
-        page.clock.fast_forward(29_999)
+        page.clock.fast_forward(59_999)
         expect(value).to_contain_text("101,00")
         page.clock.fast_forward(1)
         expect(page.locator(".gold-market i")).to_have_text("VERİ YOK")

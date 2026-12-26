@@ -208,7 +208,6 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 .gold-market { background:#f1eee8; border-top:1px solid #e9e4db; border-bottom:1px solid #e9e4db; }
 .gold-market-toggle { width:100%; min-height:43px; display:flex; align-items:center; justify-content:center; gap:clamp(20px,5vw,82px); padding:7px 5.5%; border:0; background:none; cursor:pointer; color:#48443d; }
 .gold-market-toggle > span:first-child { display:flex; gap:10px; align-items:center; color:var(--muted); font-size:8px; letter-spacing:.14em; }
-.gold-market-toggle i { font-style:normal; border:1px solid #c9baa0; color:#79684c; padding:3px 5px; font-size:7px; letter-spacing:.08em; }
 .gold-market-sample { display:flex; gap:9px; align-items:center; font-size:9px; }
 .gold-market-sample b { font-weight:600; color:var(--charcoal); }
 .gold-market-sample small { color:#77684e; font-size:8px; }
@@ -468,7 +467,6 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
   .site-header { z-index:11; }
   .gold-market-toggle { min-height:42px; justify-content:space-between; gap:8px; padding:6px 7%; }
   .gold-market-toggle > span:first-child { font-size:7px; gap:6px; }
-  .gold-market-toggle i { font-size:6px; }
   .gold-market-sample { gap:5px; font-size:8px; }
   .gold-market-sample small { display:none; }
   .gold-market-open { font-size:7px; gap:4px; }
