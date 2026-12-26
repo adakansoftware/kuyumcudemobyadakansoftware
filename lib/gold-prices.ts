@@ -8,8 +8,24 @@ export const goldProducts = [
 ] as const
 
 export const refreshMs = 60_000
+// Align the browser and the shared feed cache to the same minute.
+// Istanbul midnight is a minute boundary, regardless of the visitor's timezone.
+export function nextPriceCheck(now: number) {
+  return (Math.floor(now / refreshMs) + 1) * refreshMs
+}
+
 const delayedAfterMs = 10 * refreshMs
-export const maxQuoteAgeMs = 24 * 60 * refreshMs
+const dayMs = 24 * 60 * refreshMs
+const istanbulOffset = 3 * 60 * refreshMs
+
+function nextMidnight(time: number) {
+  return (Math.floor((time + istanbulOffset) / dayMs) + 1) * dayMs - istanbulOffset
+}
+
+// Only today's or yesterday's published quotes may be displayed.
+export function quoteExpiry(time: number) {
+  return nextMidnight(time) + dayMs
+}
 
 type Quote = {
   buy: number
@@ -60,7 +76,7 @@ export function parseGoldPrices(data: unknown, now: number): GoldPrices | null {
     const row = data.market[code]
     if (!isRecord(row) || row.code !== code) return null
     const time = quoteTime(row.updated_at)
-    if (!Number.isFinite(time) || time > now + refreshMs || now - time >= maxQuoteAgeMs) return null
+    if (!Number.isFinite(time) || time > now + refreshMs || now >= quoteExpiry(time)) return null
     updatedAt = Math.min(updatedAt, time)
     quotes.push({
       buy: decimal(row.buy_price),
@@ -73,7 +89,7 @@ export function parseGoldPrices(data: unknown, now: number): GoldPrices | null {
 }
 
 function isCurrent(data: GoldPrices, now: number) {
-  return data.updatedAt <= now + refreshMs && now - data.updatedAt < maxQuoteAgeMs
+  return data.updatedAt <= now + refreshMs && now < quoteExpiry(data.updatedAt)
 }
 
 export function canReplacePrices(data: unknown, previous: GoldPrices | null, now: number): data is GoldPrices {
@@ -85,10 +101,11 @@ export function goldState(data: GoldPrices | null, failed: boolean, now: number)
   if (!data || !isCurrent(data, now)) {
     return { label: failed || data ? 'VERİ YOK' : 'YÜKLENİYOR', prices: null, nextChangeAt: null }
   }
-  const delayed = failed || now - data.updatedAt >= delayedAfterMs
+  const staleAt = Math.min(data.updatedAt + delayedAfterMs, nextMidnight(data.updatedAt))
+  const delayed = failed || now >= staleAt
   return {
     label: delayed ? 'GECİKMELİ' : 'GÖSTERGE',
     prices: data,
-    nextChangeAt: data.updatedAt + (delayed ? maxQuoteAgeMs : delayedAfterMs),
+    nextChangeAt: delayed ? quoteExpiry(data.updatedAt) : staleAt,
   }
 }

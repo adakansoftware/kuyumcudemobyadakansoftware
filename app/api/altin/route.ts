@@ -1,4 +1,4 @@
-import { maxQuoteAgeMs, parseGoldPrices, refreshMs, type GoldPrices } from '@/lib/gold-prices'
+import { nextPriceCheck, parseGoldPrices, quoteExpiry, type GoldPrices } from '@/lib/gold-prices'
 
 export const dynamic = 'force-dynamic'
 
@@ -51,16 +51,16 @@ export function HEAD() {
 
 export async function GET() {
   if (!pending || Date.now() >= expiresAt) {
-    expiresAt = Date.now() + refreshMs
+    expiresAt = nextPriceCheck(Date.now())
     pending = readPrices().catch(() => null)
   }
   const prices = await pending
   const now = Date.now()
   const headers = new Headers(uncachedHeaders)
-  if (!prices || now - prices.updatedAt >= maxQuoteAgeMs) {
+  if (!prices || now >= quoteExpiry(prices.updatedAt)) {
     return Response.json({ error: 'Fiyatlar alınamadı.' }, { status: 502, headers })
   }
-  const cacheUntil = Math.min(expiresAt, prices.updatedAt + maxQuoteAgeMs)
+  const cacheUntil = Math.min(expiresAt, quoteExpiry(prices.updatedAt))
   const ttl = Math.max(0, Math.floor((cacheUntil - now) / 1000))
   headers.set('Cache-Control', 'public, max-age=0, must-revalidate')
   headers.set('Vercel-CDN-Cache-Control', `public, s-maxage=${ttl}`)

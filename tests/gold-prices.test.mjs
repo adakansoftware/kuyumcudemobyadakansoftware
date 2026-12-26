@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { registerHooks } from 'node:module'
-import { canReplacePrices, goldProducts, goldState, maxQuoteAgeMs, parseGoldPrices, refreshMs } from '../lib/gold-prices.ts'
+import { canReplacePrices, goldProducts, goldState, quoteExpiry, nextPriceCheck, parseGoldPrices, refreshMs } from '../lib/gold-prices.ts'
 
 const now = Date.parse('2026-12-16T12:03:00+03:00')
 const codes = ['GRAM_ALTIN', 'CEYREK_ALTIN', 'YARIM_ALTIN', 'TAM_ALTIN', 'CUMHURIYET_ALTINI', '22_AYAR']
@@ -38,7 +38,7 @@ test('reject missing, mixed, malformed, expired or future quotes instead of gues
   for (const invalid of [
     { code: 'ATA_ALTIN' }, { buy_price: '0' }, { sell_price: '1' }, { buy_price: Infinity },
     { sell_price: '1,23' }, { change_percent: '' }, { change_percent: null }, { updated_at: null },
-    { updated_at: '2026-12-15 12:03:00' }, { updated_at: '2026-12-16 12:20:00' },
+    { updated_at: '2026-12-14 23:59:59' }, { updated_at: '2026-12-16 12:20:00' },
     { updated_at: '2026-02-30 12:00:00' },
   ]) {
     const input = feed()
@@ -57,7 +57,7 @@ test('show delayed quotes after two source cycles or a failed refresh and hide e
   assert.equal(goldState(data, false, now).label, 'GÖSTERGE')
   assert.equal(goldState(data, false, data.updatedAt + 10 * refreshMs).label, 'GECİKMELİ')
   assert.equal(goldState(data, true, now).label, 'GECİKMELİ')
-  assert.equal(goldState(data, true, data.updatedAt + 24 * 60 * refreshMs).prices, null)
+  assert.equal(goldState(data, true, quoteExpiry(data.updatedAt)).prices, null)
 })
 
 test('a late or invalid response cannot replace newer valid prices', () => {
@@ -69,13 +69,13 @@ test('a late or invalid response cannot replace newer valid prices', () => {
   assert.equal(canReplacePrices(current, next, now), false)
   assert.equal(canReplacePrices({ ...next, quotes: [] }, current, now), false)
   assert.equal(canReplacePrices({ ...next, updatedAt: now + refreshMs + 1 }, null, now), false)
-  assert.equal(canReplacePrices({ ...next, updatedAt: now - maxQuoteAgeMs }, null, now), false)
+  assert.equal(canReplacePrices({ ...next, updatedAt: now - 48 * 60 * refreshMs }, null, now), false)
 })
 
 test('status changes at the quote deadlines even between polls', () => {
   const data = parseGoldPrices(feed(), now)
   const delayed = data.updatedAt + 10 * refreshMs
-  const expires = data.updatedAt + maxQuoteAgeMs
+  const expires = quoteExpiry(data.updatedAt)
   assert.equal(goldState(data, false, delayed - 1).nextChangeAt, delayed)
   assert.equal(goldState(data, false, delayed).nextChangeAt, expires)
   assert.equal(goldState(data, true, now).nextChangeAt, expires)
@@ -163,15 +163,58 @@ test('route only reads the configured feed, shares a refresh and releases no ups
 
   const nearExpiry = feed()
   for (const code of codes) nearExpiry.market[code].updated_at = '2026-12-15 12:05:10'
-  clock.mock.mockImplementation(() => now + 2 * refreshMs)
+  const expiry = Date.parse('2026-12-17T00:00:00+03:00')
+  clock.mock.mockImplementation(() => expiry - 10_000)
   upstream.mock.mockImplementation(async () => Response.json(nearExpiry))
   const valid = await GET()
   assert.equal(valid.status, 200)
   assert.equal(valid.headers.get('vercel-cdn-cache-control'), 'public, s-maxage=10')
 
-  clock.mock.mockImplementation(() => now + 2 * refreshMs + 10_000)
+  clock.mock.mockImplementation(() => expiry)
   const expired = await GET()
   assert.equal(expired.status, 502)
   assert.equal(expired.headers.get('cache-control'), 'no-store')
-  assert.equal(upstream.mock.callCount(), 3)
+  assert.equal(upstream.mock.callCount(), 4)
+})
+
+test('poll on every minute boundary including Istanbul midnight', () => {
+  const midnight = Date.parse('2027-01-01T00:00:00+03:00')
+  assert.equal(nextPriceCheck(midnight - 1), midnight)
+  assert.equal(nextPriceCheck(midnight), midnight + 60_000)
+  assert.equal(nextPriceCheck(midnight + 47_000), midnight + 60_000)
+})
+
+test('midnight fetch replaces the previous day even when the last request was seconds ago', async t => {
+  const { GET } = await loadRoute(t)
+  const midnight = Date.parse('2027-01-01T00:00:00+03:00')
+  let time = midnight - 3000
+  t.mock.method(Date, 'now', () => time)
+  const upstream = t.mock.method(globalThis, 'fetch', async () => {
+    const input = feed()
+    for (const code of codes) input.market[code].updated_at = time < midnight ? '2026-12-31 23:59:00' : '2027-01-01 00:00:00'
+    return Response.json(input)
+  })
+  const last = await GET()
+  assert.equal(last.headers.get('vercel-cdn-cache-control'), 'public, s-maxage=3')
+  assert.equal((await last.json()).updatedAt, midnight - refreshMs)
+  time = midnight
+  const first = await GET()
+  assert.equal((await first.json()).updatedAt, midnight)
+  assert.equal(upstream.mock.callCount(), 2)
+})
+
+test('yesterday is delayed at Istanbul midnight and expires at the following midnight', () => {
+  const input = feed()
+  for (const code of codes) input.market[code].updated_at = '2026-12-31 23:59:30'
+  const midnight = Date.parse('2027-01-01T00:00:00+03:00')
+  const expires = Date.parse('2027-01-02T00:00:00+03:00')
+  const prices = parseGoldPrices(input, midnight)
+  assert.equal(prices.updatedAt, midnight - 30_000)
+  assert.equal(goldState(prices, false, midnight - 1).nextChangeAt, midnight)
+  assert.equal(goldState(prices, false, midnight).label, 'GECİKMELİ')
+  assert.equal(goldState(prices, false, midnight).nextChangeAt, expires)
+  assert.deepEqual(parseGoldPrices(input, expires - 1), prices)
+  assert.equal(parseGoldPrices(input, expires), null)
+  assert.equal(goldState(prices, false, expires).label, 'VERİ YOK')
+  assert.equal(canReplacePrices(prices, null, expires), false)
 })

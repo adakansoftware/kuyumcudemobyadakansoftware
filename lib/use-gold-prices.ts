@@ -1,7 +1,7 @@
 'use client'
 
 import { useEffect, useState } from 'react'
-import { canReplacePrices, goldState, refreshMs, type GoldPrices } from '@/lib/gold-prices'
+import { canReplacePrices, goldState, nextPriceCheck, type GoldPrices } from '@/lib/gold-prices'
 
 // Navigating between pages remounts SiteHeader. Reuse the current request
 // and the last good response instead of starting another poll on every page.
@@ -53,15 +53,15 @@ export function useGoldPrices() {
       window.clearTimeout(timer)
       if (document.hidden || stopped) return
       showPrices()
-      if (!inFlight && Date.now() >= nextCheck) {
-        nextCheck = Date.now() + refreshMs
+      if (!inFlight && Date.now() + clockOffset >= nextCheck) {
+        nextCheck = nextPriceCheck(Date.now() + clockOffset)
         inFlight = refresh().finally(() => { inFlight = undefined })
       }
       if (inFlight) await inFlight
       if (document.hidden || stopped) return
       showPrices()
       window.clearTimeout(timer)
-      timer = window.setTimeout(check, Math.max(0, nextCheck - Date.now()))
+      timer = window.setTimeout(check, Math.max(0, nextCheck - (Date.now() + clockOffset)))
     }
     void check()
     document.addEventListener('visibilitychange', check)
