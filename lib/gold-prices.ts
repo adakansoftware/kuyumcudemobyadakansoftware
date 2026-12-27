@@ -8,9 +8,9 @@ export const goldProducts = [
 ] as const
 
 const minuteMs = 60_000
-export const refreshMs = 5 * minuteMs
-// Align the browser and the shared feed cache to the same five-minute window.
-// Istanbul midnight is a minute boundary, regardless of the visitor's timezone.
+export const refreshMs = 60 * minuteMs
+// Align the browser and the shared feed cache to the same hourly window.
+// Istanbul midnight is an hour boundary, regardless of the visitor's timezone.
 export function nextPriceCheck(now: number) {
   return (Math.floor(now / refreshMs) + 1) * refreshMs
 }

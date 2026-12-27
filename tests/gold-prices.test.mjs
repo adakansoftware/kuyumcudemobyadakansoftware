@@ -91,7 +91,7 @@ async function loadRoute(t) {
     },
   })
   t.after(() => alias.deregister())
-  // Keep the route's five-minute cache isolated between tests.
+  // Keep the route's hourly cache isolated between tests.
   return import(`../app/api/altin/route.ts?test=${encodeURIComponent(t.name)}`)
 }
 
@@ -178,11 +178,11 @@ test('route only reads the configured feed, shares a refresh and releases no ups
   assert.equal(upstream.mock.callCount(), 4)
 })
 
-test('poll on every five-minute boundary including Istanbul midnight', () => {
+test('poll on every hour boundary including Istanbul midnight', () => {
   const midnight = Date.parse('2027-01-01T00:00:00+03:00')
   assert.equal(nextPriceCheck(midnight - 1), midnight)
-  assert.equal(nextPriceCheck(midnight), midnight + 300_000)
-  assert.equal(nextPriceCheck(midnight + 47_000), midnight + 300_000)
+  assert.equal(nextPriceCheck(midnight), midnight + 3_600_000)
+  assert.equal(nextPriceCheck(midnight + 3_599_999), midnight + 3_600_000)
 })
 
 test('midnight fetch replaces the previous day even when the last request was seconds ago', async t => {

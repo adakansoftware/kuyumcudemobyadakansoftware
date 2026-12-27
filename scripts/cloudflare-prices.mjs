@@ -1,6 +1,6 @@
 import { canReplacePrices, nextPriceCheck, quoteExpiry } from '../lib/gold-prices.ts'
 
-// An internal edge-cache key, separate from the five-minute public response.
+// An internal edge-cache key, separate from the hourly public response.
 const snapshot = 'https://incikuyumculukvan.com/.cache/last-valid-gold-v1'
 
 async function readSnapshot(cache) {
