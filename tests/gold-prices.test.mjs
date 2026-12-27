@@ -272,3 +272,26 @@ test('empty edge cache falls back to verified build prices only until expiry', a
   clock.mock.mockImplementation(() => quoteExpiry(published.updatedAt))
   assert.equal((await servePrices(get, cache, {}, published)).status, 502)
 })
+
+test('Cloudflare shares one successful price check across 100 sequential reads until the next hour', async t => {
+  const { servePrices } = await import('../scripts/cloudflare-prices.mjs')
+  let time = now
+  t.mock.method(Date, 'now', () => time)
+  const prices = parseGoldPrices(feed(), time)
+  const get = t.mock.fn(() => Response.json(prices))
+  const entries = new Map()
+  const cache = {
+    match: async key => entries.get(key)?.clone(),
+    put: async (key, value) => { entries.set(key, value) },
+  }
+  const ctx = { waitUntil() {} }
+  const boundary = nextPriceCheck(time)
+  for (let i = 0; i < 100; i++) {
+    if (i === 99) time = boundary - 1
+    assert.deepEqual(await (await servePrices(get, cache, ctx)).json(), prices)
+  }
+  assert.equal(get.mock.callCount(), 1)
+  time = boundary
+  await servePrices(get, cache, ctx)
+  assert.equal(get.mock.callCount(), 2)
+})
