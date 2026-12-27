@@ -2,7 +2,7 @@ import { city, collectionImage, corporatePages, craftsmanshipImage, directionsUr
 import { pageMetadata, storeIdentity } from '@/lib/seo'
 import { siteOrigin } from '@/lib/site-origin'
 import { FeaturedProducts } from '@/components/featured-products'
-import Link from 'next/link'
+import Link from '@/components/site-link'
 import { ArrowDown, ArrowRight, MapPin, Clock3, MessageCircle } from 'lucide-react'
 import { SiteHeader } from '@/components/site-header'
 import { SiteFooter } from '@/components/collection-experience'

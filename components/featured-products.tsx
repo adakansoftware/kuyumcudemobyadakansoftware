@@ -1,6 +1,6 @@
 'use client'
 
-import Link from 'next/link'
+import Link from '@/components/site-link'
 import { ArrowRight, Heart } from 'lucide-react'
 import { products } from '@/lib/catalog'
 import { useFavorites } from '@/lib/use-favorites'

@@ -1,4 +1,4 @@
-import Link from 'next/link'
+import Link from '@/components/site-link'
 import { ArrowLeft, ArrowRight, CalendarDays } from 'lucide-react'
 import { articles, corporatePages, directionsUrl, storeName } from '@/lib/catalog'
 import { storeIdentity } from '@/lib/seo'

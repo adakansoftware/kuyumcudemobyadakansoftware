@@ -1,7 +1,7 @@
 'use client'
 
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react'
-import Link from 'next/link'
+import Link from '@/components/site-link'
 import { ArrowRight, Heart, Menu, Search, X } from 'lucide-react'
 import { collectionImage, illustrativeModelLabel, products, searchProducts } from '@/lib/catalog'
 import { goldProducts } from '@/lib/gold-prices'

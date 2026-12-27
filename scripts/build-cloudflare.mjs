@@ -18,6 +18,7 @@ cpSync('.next/static', join(directory, '_next/static'), { recursive: true })
 const shared = rules.find(rule => rule.source === '/:path*').headers
 writeFileSync(join(directory, '_headers'), [
   '/*', ...shared.map(({ key, value }) => '  ' + key + ': ' + value),
+  '/icon.svg', ...rules.find(rule => rule.source === '/icon.svg').headers.map(({ key, value }) => '  ' + key + ': ' + value),
   '/_next/static/*', '  Cache-Control: public, max-age=31536000, immutable',
   ...['catalog', 'vitrin'].flatMap(dir => ['/' + dir + '/*', '  Cache-Control: public, max-age=3600']),
 ].join('\n') + '\n')

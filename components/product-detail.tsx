@@ -1,7 +1,7 @@
 'use client'
 
 import { useEffect, useRef, useState, type Dispatch, type SetStateAction, type TouchEvent } from 'react'
-import Link from 'next/link'
+import Link from '@/components/site-link'
 import { ArrowLeft, ArrowRight, Heart, Maximize2, MessageCircle, X } from 'lucide-react'
 import { illustrativeModelLabel, products, type Product } from '@/lib/catalog'
 import { SiteHeader } from '@/components/site-header'
