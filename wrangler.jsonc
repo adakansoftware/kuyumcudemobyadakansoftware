@@ -8,7 +8,7 @@
     "binding": "ASSETS",
     "directory": ".next/cf-assets",
     "html_handling": "none",
-    "run_worker_first": true
+    "run_worker_first": ["/*", "!/_next/static/*", "!/catalog/*", "!/vitrin/*"]
   },
   "routes": [
     { "pattern": "incikuyumculukvan.com", "custom_domain": true },

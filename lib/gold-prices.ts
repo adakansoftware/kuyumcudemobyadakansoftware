@@ -7,16 +7,17 @@ export const goldProducts = [
   ['22_AYAR', '22 Ayar Bilezik'],
 ] as const
 
-export const refreshMs = 60_000
-// Align the browser and the shared feed cache to the same minute.
+const minuteMs = 60_000
+export const refreshMs = 5 * minuteMs
+// Align the browser and the shared feed cache to the same five-minute window.
 // Istanbul midnight is a minute boundary, regardless of the visitor's timezone.
 export function nextPriceCheck(now: number) {
   return (Math.floor(now / refreshMs) + 1) * refreshMs
 }
 
-const delayedAfterMs = 10 * refreshMs
-const dayMs = 24 * 60 * refreshMs
-const istanbulOffset = 3 * 60 * refreshMs
+const delayedAfterMs = 10 * minuteMs
+const dayMs = 24 * 60 * minuteMs
+const istanbulOffset = 3 * 60 * minuteMs
 
 function nextMidnight(time: number) {
   return (Math.floor((time + istanbulOffset) / dayMs) + 1) * dayMs - istanbulOffset
@@ -76,7 +77,7 @@ export function parseGoldPrices(data: unknown, now: number): GoldPrices | null {
     const row = data.market[code]
     if (!isRecord(row) || row.code !== code) return null
     const time = quoteTime(row.updated_at)
-    if (!Number.isFinite(time) || time > now + refreshMs || now >= quoteExpiry(time)) return null
+    if (!Number.isFinite(time) || time > now + minuteMs || now >= quoteExpiry(time)) return null
     updatedAt = Math.min(updatedAt, time)
     quotes.push({
       buy: decimal(row.buy_price),
@@ -89,7 +90,7 @@ export function parseGoldPrices(data: unknown, now: number): GoldPrices | null {
 }
 
 function isCurrent(data: GoldPrices, now: number) {
-  return data.updatedAt <= now + refreshMs && now < quoteExpiry(data.updatedAt)
+  return data.updatedAt <= now + minuteMs && now < quoteExpiry(data.updatedAt)
 }
 
 export function canReplacePrices(data: unknown, previous: GoldPrices | null, now: number): data is GoldPrices {

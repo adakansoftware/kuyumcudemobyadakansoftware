@@ -55,7 +55,7 @@ test('show delayed quotes after two source cycles or a failed refresh and hide e
   assert.equal(goldState(null, false, now).label, 'YÜKLENİYOR')
   assert.equal(goldState(null, true, now).label, 'VERİ YOK')
   assert.equal(goldState(data, false, now).label, 'GÖSTERGE')
-  assert.equal(goldState(data, false, data.updatedAt + 10 * refreshMs).label, 'GECİKMELİ')
+  assert.equal(goldState(data, false, data.updatedAt + 10 * 60_000).label, 'GECİKMELİ')
   assert.equal(goldState(data, true, now).label, 'GECİKMELİ')
   assert.equal(goldState(data, true, quoteExpiry(data.updatedAt)).prices, null)
 })
@@ -68,13 +68,13 @@ test('a late or invalid response cannot replace newer valid prices', () => {
   assert.ok(canReplacePrices(current, current, now))
   assert.equal(canReplacePrices(current, next, now), false)
   assert.equal(canReplacePrices({ ...next, quotes: [] }, current, now), false)
-  assert.equal(canReplacePrices({ ...next, updatedAt: now + refreshMs + 1 }, null, now), false)
-  assert.equal(canReplacePrices({ ...next, updatedAt: now - 240 * 60 * refreshMs }, null, now), false)
+  assert.equal(canReplacePrices({ ...next, updatedAt: now + 60_001 }, null, now), false)
+  assert.equal(canReplacePrices({ ...next, updatedAt: now - 240 * 60 * 60_000 }, null, now), false)
 })
 
 test('status changes at the quote deadlines even between polls', () => {
   const data = parseGoldPrices(feed(), now)
-  const delayed = data.updatedAt + 10 * refreshMs
+  const delayed = data.updatedAt + 10 * 60_000
   const expires = quoteExpiry(data.updatedAt)
   assert.equal(goldState(data, false, delayed - 1).nextChangeAt, delayed)
   assert.equal(goldState(data, false, delayed).nextChangeAt, expires)
@@ -91,7 +91,7 @@ async function loadRoute(t) {
     },
   })
   t.after(() => alias.deregister())
-  // Keep the route's minute-long cache isolated between tests.
+  // Keep the route's five-minute cache isolated between tests.
   return import(`../app/api/altin/route.ts?test=${encodeURIComponent(t.name)}`)
 }
 
@@ -178,11 +178,11 @@ test('route only reads the configured feed, shares a refresh and releases no ups
   assert.equal(upstream.mock.callCount(), 4)
 })
 
-test('poll on every minute boundary including Istanbul midnight', () => {
+test('poll on every five-minute boundary including Istanbul midnight', () => {
   const midnight = Date.parse('2027-01-01T00:00:00+03:00')
   assert.equal(nextPriceCheck(midnight - 1), midnight)
-  assert.equal(nextPriceCheck(midnight), midnight + 60_000)
-  assert.equal(nextPriceCheck(midnight + 47_000), midnight + 60_000)
+  assert.equal(nextPriceCheck(midnight), midnight + 300_000)
+  assert.equal(nextPriceCheck(midnight + 47_000), midnight + 300_000)
 })
 
 test('midnight fetch replaces the previous day even when the last request was seconds ago', async t => {
@@ -197,7 +197,7 @@ test('midnight fetch replaces the previous day even when the last request was se
   })
   const last = await GET()
   assert.equal(last.headers.get('vercel-cdn-cache-control'), 'public, s-maxage=3')
-  assert.equal((await last.json()).updatedAt, midnight - refreshMs)
+  assert.equal((await last.json()).updatedAt, midnight - 60_000)
   time = midnight
   const first = await GET()
   assert.equal((await first.json()).updatedAt, midnight)
@@ -242,6 +242,9 @@ test('Cloudflare uses validated cached prices on failure, recovers and rejects e
   const current = parseGoldPrices(feed(), time)
   assert.equal((await servePrices(failed, cache, ctx)).status, 502)
   await servePrices(() => Response.json(current), cache, ctx)
+  const hit = await servePrices(() => assert.fail('unexpected origin request'), cache, ctx)
+  assert.deepEqual(await hit.json(), current)
+  assert.match(hit.headers.get('cache-control'), /max-age=\d+/)
   time += 4 * 86400000
   const fallback = await servePrices(failed, cache, ctx)
   assert.equal(fallback.headers.get('X-Quote-Fallback'), '1')

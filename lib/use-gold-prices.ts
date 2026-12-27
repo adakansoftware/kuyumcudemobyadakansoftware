@@ -15,12 +15,12 @@ async function refresh() {
   const controller = new AbortController()
   const timeout = window.setTimeout(() => controller.abort(), 9000)
   try {
-    const response = await fetch('/api/altin', { signal: controller.signal, cache: 'no-store' })
+    const response = await fetch('/api/altin', { signal: controller.signal })
     if (!response.ok) throw new Error('Gold prices unavailable')
     const data: unknown = await response.json()
     const serverTime = Date.parse(response.headers.get('date') ?? '')
     const now = Date.now()
-    const offset = Number.isFinite(serverTime) ? serverTime - now : clockOffset
+    const offset = Number.isFinite(serverTime) ? serverTime + Number(response.headers.get('Age') || 0) * 1000 - now : clockOffset
     if (!canReplacePrices(data, prices, now + offset)) throw new Error('Invalid or older gold prices')
     clockOffset = offset
     prices = data
