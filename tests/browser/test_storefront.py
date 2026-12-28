@@ -100,7 +100,7 @@ class Storefront(unittest.TestCase):
         if "/sss" in targets or len(targets) < 2:
             findings.append("Gizlilik ve yasal bilgiler için ayrı sayfalar bulunamadı. " + ", ".join(sorted(targets)))
 
-        links = [urlsplit(url) for url in page.locator("main a, footer a").evaluate_all("els => els.map(a => a.href)")]
+        links = [urlsplit(url) for url in page.locator(".header-contacts a, main a, footer a").evaluate_all("els => els.map(a => a.href)")]
         directions = [link.geturl() for link in links if link.hostname in {"maps.app.goo.gl", "www.google.com"}]
         self.assertTrue(directions, "Yol tarifi bağlantısı eksik")
         self.assertEqual(set(directions), {"https://maps.app.goo.gl/XMHqc4wnosTjipW1A"})
@@ -278,6 +278,15 @@ class Storefront(unittest.TestCase):
             path = f"/urun/{slug}"
             self.assertNotIn(path, sitemap)
             self.assertEqual(page.request.get(path).status, 404)
+
+    def test_header_contact_links(self):
+        for mobile in (False, True):
+            page = self.visit("/", mobile=mobile)
+            contacts = page.locator(".site-header .header-contacts")
+            for href in ("tel:+905304321013", "https://wa.me/905304321013"):
+                link = contacts.locator(f'a[href="{href}"]')
+                expect(link).to_be_visible()
+                link.click(trial=True)
 
     def price_sequence(self, replies, *, mobile=False):
         """Each response contains a timestamp offset from the frozen clock and a gram sell price."""

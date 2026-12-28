@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react'
 import Link from '@/components/site-link'
-import { ArrowRight, Heart, Menu, Search, X } from 'lucide-react'
+import { ArrowRight, Heart, Menu, Phone, Search, X } from 'lucide-react'
 import { collectionImage, illustrativeModelLabel, products, searchProducts } from '@/lib/catalog'
 import { goldProducts } from '@/lib/gold-prices'
 import { useGoldPrices } from '@/lib/use-gold-prices'
@@ -153,7 +153,7 @@ export function SiteHeader() {
     <div className="announcement">İnci Kuyumculuk’a hoş geldiniz <span>—</span> <Link href="/butigimiz">Butiğimizi keşfedin <ArrowRight size={12} /></Link></div>
     <header className="site-header"
       onMouseOver={(event) => {
-        if (event.target instanceof Element && event.target.closest('.wordmark, .desktop-nav-right, .header-actions, .desktop-nav > a')) {
+        if (event.target instanceof Element && event.target.closest('.wordmark, .desktop-nav-right, .header-contacts, .header-actions, .desktop-nav > a')) {
           setActiveMenu(null)
         }
       }}
@@ -173,6 +173,17 @@ export function SiteHeader() {
       </nav>
       <Link href="/" className="wordmark" aria-label="İnci Kuyumculuk ana sayfa"><span>İNCİ</span><small>KUYUMCULUK</small></Link>
       <nav className="desktop-nav desktop-nav-right" aria-label="İkincil navigasyon"><Link href="/hakkimizda">Hakkımızda</Link><Link href="/gunluk">Günlük</Link><Link href="/iletisim">İletişim</Link></nav>
+      <div className="header-contacts">
+        <a className="icon-button" href="tel:+905304321013" aria-label="İnci Kuyumculuk’u ara: 0530 432 10 13" title="Ara: 0530 432 10 13">
+          <Phone aria-hidden="true" />
+        </a>
+        <a className="icon-button" href="https://wa.me/905304321013" target="_blank" rel="noopener noreferrer" aria-label="WhatsApp’tan yaz: 0530 432 10 13" title="WhatsApp’tan yaz">
+          <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeLinejoin="round">
+            <path d="M3.7 17.1a9.8 9.8 0 1 1 3.5 3.4L2 22z" />
+            <path fill="currentColor" stroke="none" d="M8.6 6.7c-.6 0-1.8 1.2-1.8 2.8 0 2.6 4.1 7.7 8.3 7.7 1.5 0 2.7-1.1 2.7-2.5 0-.4-2.8-1.8-3.1-1.7-.3.1-1 1.5-1.4 1.5-.7 0-3.4-2.1-3.6-3.2-.1-.4 1.2-1.2 1.1-1.7l-1.1-2.5c-.2-.4-.6-.4-1.1-.4Z" />
+          </svg>
+        </a>
+      </div>
       <div className="header-actions"><button className="icon-button" aria-label="Arama" onClick={openSearch}><Search /></button><button className="icon-button favorite-head" type="button" aria-label={`Favoriler, ${favoritesCount} ürün`} aria-expanded={favoritesOpen} onClick={() => setFavoritesOpen(true)}><Heart />{favoritesCount > 0 && <span className="favorite-count">{favoritesCount}</span>}</button></div>
       {activeMenu && <div className="mega-menu" ref={menuRef} onMouseEnter={() => setActiveMenu(activeMenu)}><div className="mega-categories">{categories.map((item) => <Link href={item.href} key={item.label} onClick={closeOverlays}>{item.label}<ArrowRight size={13} /></Link>)}</div><div className="mega-feature"><img src={navGroups.find((item) => item.label === activeMenu)?.image} alt="İnci Kuyumculuk koleksiyonundan seçki" /><div><span className="eyebrow">{activeMenu.toLocaleUpperCase('tr')} KOLEKSİYONU</span><Link onClick={closeOverlays} href={navGroups.find((item) => item.label === activeMenu)?.href || '/koleksiyonlar'}>{navGroups.find((item) => item.label === activeMenu)?.note}<ArrowRight size={14} /></Link></div></div><div className="mega-note">İncelikle tasarlandı.<br />Ömür boyu sizinle.</div></div>}
     </header>

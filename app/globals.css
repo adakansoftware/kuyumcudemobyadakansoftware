@@ -36,7 +36,15 @@
 .desktop-nav a { font-size:10px; letter-spacing:.035em; color:#393732; position:relative; white-space:nowrap; }
 .desktop-nav a:after,.text-link:after { content:''; position:absolute; left:0; bottom:-5px; width:0; height:1px; background:var(--gold); transition:width .3s ease; }
 .desktop-nav a:hover:after,.text-link:hover:after { width:100%; }
-.desktop-nav-right { justify-content:flex-end; padding-right:150px; }
+.desktop-nav-right { justify-content:flex-end; padding-right:190px; }
+.header-contacts { position:absolute; right:calc(5.55% + 94px); display:flex; gap:7px; }
+@media (max-width:1100px) {
+  .desktop-nav-right { padding-right:150px; }
+  .header-contacts { right:calc(4% + 80px); gap:1px; }
+}
+@media (max-width:760px) {
+  .header-contacts { left:46px; right:auto; gap:2px; }
+}
 .wordmark { display:flex; flex-direction:column; align-items:center; font-family:var(--font-cormorant); font-size:33px; line-height:.82; letter-spacing:.17em; font-weight:500; }
 .wordmark small { margin-top:9px; font:7px var(--font-manrope); letter-spacing:.23em; }
 .header-actions { position:absolute; right:5.55%; display:flex; align-items:center; gap:17px; }
