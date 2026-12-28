@@ -11,20 +11,7 @@ export const metadata: Metadata = {
   metadataBase: new URL(siteOrigin),
   generator: 'Adakan Software',
   icons: {
-    icon: [
-      {
-        url: '/icon-light-32x32.png',
-        media: '(prefers-color-scheme: light)',
-      },
-      {
-        url: '/icon-dark-32x32.png',
-        media: '(prefers-color-scheme: dark)',
-      },
-      {
-        url: '/icon.svg',
-        type: 'image/svg+xml',
-      },
-    ],
+    icon: { url: '/inci-favicon.png', type: 'image/png', sizes: '200x200' },
     apple: '/apple-icon.png',
   },
 }
