@@ -12,7 +12,7 @@ export const metadata: Metadata = {
   generator: 'Adakan Software',
   icons: {
     icon: { url: '/inci-favicon.png', type: 'image/png', sizes: '200x200' },
-    apple: '/apple-icon.png',
+    apple: '/inci-favicon.png',
   },
 }
 
