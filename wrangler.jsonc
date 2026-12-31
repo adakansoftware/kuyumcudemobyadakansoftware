@@ -10,7 +10,7 @@
     "html_handling": "none",
     "run_worker_first": [
       "/*", "!/_next/static/*", "!/catalog/*", "!/vitrin/*",
-      "!/inci-favicon.png", "!/icon.svg", "!/icon-light-32x32.png", "!/icon-dark-32x32.png", "!/apple-icon.png",
+      "!/inci-favicon.png", "!/favicon.ico", "!/icon.svg", "!/icon-light-32x32.png", "!/icon-dark-32x32.png", "!/apple-icon.png",
       "!/catalog-diamond-ring.png", "!/catalog-gold-bangle.png", "!/catalog-gold-bracelet.png",
       "!/catalog-necklace.png", "!/catalog-pearl-earrings.png", "!/jewelry-boutique.png",
       "!/jewelry-collection.png", "!/jewelry-hero.png", "!/jewelry-wedding.png"
